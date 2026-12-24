@@ -1,16 +1,89 @@
-# React + Vite
+# Expense Manager
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A responsive personal expense tracker built with React. Record spending in Pakistani rupees (PKR), view transaction history, and explore spending totals by category and time period.
 
-Currently, two official plugins are available:
+## Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Add an expense with an amount, category, optional description, and date.
+- View recent expenses and delete individual transactions.
+- Filter transaction history by category.
+- See all-time, monthly, and yearly totals, transaction counts, average, highest and lowest expenses, and a category breakdown.
+- Choose a display currency; amounts are stored in PKR and converted for display using ExchangeRate-API when available.
+- Keep expense records in the browser using local storage.
 
-## React Compiler
+## Screens and navigation
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Screen | Purpose |
+| --- | --- |
+| Dashboard | Add an expense and review recent spending. |
+| History | Browse and filter transactions by category. |
+| Total Expense | Review spending statistics and category breakdowns. |
 
-## Expanding the ESLint configuration
+## Screenshots
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Screenshots from the running app; the history and summary use fictional example transactions.
+
+### Dashboard
+
+![Expense dashboard](docs/screenshots/expense-dashboard.jpg)
+
+### Transaction history
+
+![Expense history](docs/screenshots/expense-history.jpg)
+
+### Spending summary
+
+![Expense totals and categories](docs/screenshots/expense-summary.jpg)
+
+## Tech stack
+
+- React 19 and React Context
+- Vite
+- Tailwind CSS 4
+- React Router
+- Axios and ExchangeRate-API
+- Browser local storage
+
+## Run locally
+
+Install a supported Node.js LTS version (22.12 or later) and npm, then run:
+
+```bash
+git clone https://github.com/muhammaddaniyal15052008-arch/expense-manager.git
+cd expense-manager
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite.
+
+```bash
+npm run build   # production build
+npm run lint    # ESLint checks
+npm run preview # preview the production build
+```
+
+## Project structure
+
+```text
+src/
+├── components/
+│   ├── Navbar.jsx
+│   └── TotalExpense.jsx
+├── context/
+│   ├── CurrencyContext.jsx
+│   └── ExpenseContext.jsx
+├── pages/
+│   ├── Dashboard.jsx
+│   └── History.jsx
+├── App.jsx
+└── main.jsx
+```
+
+## Data and exchange rates
+
+This is a front-end learning project, not a bank-connected or multi-user finance application. Expenses remain in the current browser's local storage; clearing site data removes them. Converted amounts are estimates; availability depends on the exchange-rate service. No server-side account or database is required.
+
+## Author
+
+Muhammad Daniyal — a web development project exploring React state, routing, persistent browser data, and API integration.
