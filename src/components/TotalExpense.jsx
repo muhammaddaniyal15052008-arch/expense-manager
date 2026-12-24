@@ -1,12 +1,13 @@
 import React from 'react'
-import { ExpenseData } from '../context/ExpenseContext'
+import { ExpenseData } from '../context/expenseData'
 import { useContext, useState } from 'react'
-import { useCurrency } from '../context/CurrencyContext'
+import { useCurrency } from '../context/currencyData'
+import { filterExpensesByPeriod, sumExpenses } from '../utils/expenses'
 
 const TotalExpense = () => {
   const { addedExpense } = useContext(ExpenseData)
   const { 
-    selectedCurrency, 
+    displayCurrency,
     convertAmount, 
     BASE_CURRENCY,
     loading,
@@ -24,44 +25,9 @@ const TotalExpense = () => {
     return symbols[code] || code
   }
 
-  const totalInPKR = addedExpense.reduce((acc, curr) => {
-    const amount = curr.inputExpense || curr
-    const parsedAmount = Number(amount)
-    return acc + (isNaN(parsedAmount) ? 0 : parsedAmount)
-  }, 0)
-
-  const convertedTotal = convertAmount(totalInPKR)
-  const total = typeof convertedTotal === 'string' ? parseFloat(convertedTotal) : convertedTotal
-
-  const getFilteredExpenses = () => {
-    const now = new Date()
-    const currentMonth = now.getMonth()
-    const currentYear = now.getFullYear()
-
-    if (selectedView === 'monthly') {
-      return addedExpense.filter(expense => {
-        const expenseDate = new Date(expense.date)
-        return expenseDate.getMonth() === currentMonth && expenseDate.getFullYear() === currentYear
-      })
-    } else if (selectedView === 'yearly') {
-      return addedExpense.filter(expense => {
-        const expenseDate = new Date(expense.date)
-        return expenseDate.getFullYear() === currentYear
-      })
-    }
-    return addedExpense
-  }
-
-  const filteredExpenses = getFilteredExpenses()
-
-  const filteredTotalInPKR = filteredExpenses.reduce((acc, curr) => {
-    const amount = curr.inputExpense || curr
-    const parsedAmount = Number(amount)
-    return acc + (isNaN(parsedAmount) ? 0 : parsedAmount)
-  }, 0)
-
-  const filteredTotal = convertAmount(filteredTotalInPKR)
-  const displayTotal = selectedView === 'all' ? total : (typeof filteredTotal === 'string' ? parseFloat(filteredTotal) : filteredTotal)
+  const filteredExpenses = filterExpensesByPeriod(addedExpense, selectedView)
+  const filteredTotalInPKR = sumExpenses(filteredExpenses)
+  const displayTotal = convertAmount(filteredTotalInPKR)
 
   const averageExpenseInPKR = filteredExpenses.length > 0 ? filteredTotalInPKR / filteredExpenses.length : 0
   const averageExpense = convertAmount(averageExpenseInPKR)
@@ -79,10 +45,10 @@ const TotalExpense = () => {
   const lowestExpense = convertAmount(lowestExpenseInPKR)
   const lowestDisplay = typeof lowestExpense === 'string' ? parseFloat(lowestExpense) : lowestExpense
 
-  const categoryTotals = {}
+  const categoryTotals = Object.create(null)
   filteredExpenses.forEach(expense => {
     const category = expense.category
-    const amount = Number(expense.inputExpense) || 0
+    const amount = Math.round(expense.inputExpense * 100)
     if (categoryTotals[category]) {
       categoryTotals[category] += amount
     } else {
@@ -90,9 +56,9 @@ const TotalExpense = () => {
     }
   })
 
-  const convertedCategoryTotals = {}
+  const convertedCategoryTotals = Object.create(null)
   Object.keys(categoryTotals).forEach(category => {
-    const converted = convertAmount(categoryTotals[category])
+    const converted = convertAmount(categoryTotals[category] / 100)
     convertedCategoryTotals[category] = typeof converted === 'string' ? parseFloat(converted) : converted
   })
 
@@ -112,7 +78,7 @@ const TotalExpense = () => {
           <div className="flex items-center gap-3">
             <span className="text-white text-sm opacity-90">Displaying in:</span>
             <span className="text-white font-bold text-base">
-              {getCurrencySymbol(selectedCurrency)} {selectedCurrency}
+              {getCurrencySymbol(displayCurrency)} {displayCurrency}
             </span>
             <span className="text-blue-100 text-xs">(Base: {BASE_CURRENCY})</span>
           </div>
@@ -157,12 +123,12 @@ const TotalExpense = () => {
             Total Expenses • {getViewLabel()}
           </p>
           <h2 className="text-white text-5xl font-bold mb-2">
-            {getCurrencySymbol(selectedCurrency)} {displayTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+            {getCurrencySymbol(displayCurrency)} {displayTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </h2>
           <p className="text-blue-200 text-sm">
-            {filteredExpenses.length} {filteredExpenses.length === 1 ? 'transaction' : 'transactions'} • {selectedCurrency} currency
+            {filteredExpenses.length} {filteredExpenses.length === 1 ? 'transaction' : 'transactions'} • {displayCurrency} currency
           </p>
-          {selectedCurrency !== BASE_CURRENCY && filteredTotalInPKR > 0 && (
+          {displayCurrency !== BASE_CURRENCY && filteredTotalInPKR > 0 && (
             <p className="text-blue-200 text-xs mt-2">
               ≈ {getCurrencySymbol('PKR')} {filteredTotalInPKR.toLocaleString()} PKR
             </p>
@@ -195,7 +161,7 @@ const TotalExpense = () => {
                 <div>
                   <p className="text-gray-500 text-sm font-medium">Average Expense</p>
                   <p className="text-2xl font-bold text-gray-800 mt-1">
-                    {getCurrencySymbol(selectedCurrency)} {avgDisplay.toFixed(2)}
+                    {getCurrencySymbol(displayCurrency)} {avgDisplay.toFixed(2)}
                   </p>
                 </div>
                 <div className="bg-green-100 rounded-xl p-3">
@@ -204,7 +170,7 @@ const TotalExpense = () => {
                   </svg>
                 </div>
               </div>
-              {selectedCurrency !== BASE_CURRENCY && averageExpenseInPKR > 0 && (
+              {displayCurrency !== BASE_CURRENCY && averageExpenseInPKR > 0 && (
                 <p className="text-xs text-gray-400 mt-2">≈ ₨{averageExpenseInPKR.toFixed(2)} PKR</p>
               )}
             </div>
@@ -215,7 +181,7 @@ const TotalExpense = () => {
                 <div>
                   <p className="text-gray-500 text-sm font-medium">Highest Expense</p>
                   <p className="text-2xl font-bold text-gray-800 mt-1">
-                    {getCurrencySymbol(selectedCurrency)} {highestDisplay.toLocaleString()}
+                    {getCurrencySymbol(displayCurrency)} {highestDisplay.toLocaleString(undefined, {maximumFractionDigits: 2})}
                   </p>
                 </div>
                 <div className="bg-red-100 rounded-xl p-3">
@@ -224,7 +190,7 @@ const TotalExpense = () => {
                   </svg>
                 </div>
               </div>
-              {selectedCurrency !== BASE_CURRENCY && highestExpenseInPKR > 0 && (
+              {displayCurrency !== BASE_CURRENCY && highestExpenseInPKR > 0 && (
                 <p className="text-xs text-gray-400 mt-2">≈ ₨{highestExpenseInPKR.toLocaleString()} PKR</p>
               )}
             </div>
@@ -235,7 +201,7 @@ const TotalExpense = () => {
                 <div>
                   <p className="text-gray-500 text-sm font-medium">Lowest Expense</p>
                   <p className="text-2xl font-bold text-gray-800 mt-1">
-                    {getCurrencySymbol(selectedCurrency)} {lowestDisplay.toLocaleString()}
+                    {getCurrencySymbol(displayCurrency)} {lowestDisplay.toLocaleString(undefined, {maximumFractionDigits: 2})}
                   </p>
                 </div>
                 <div className="bg-yellow-100 rounded-xl p-3">
@@ -244,7 +210,7 @@ const TotalExpense = () => {
                   </svg>
                 </div>
               </div>
-              {selectedCurrency !== BASE_CURRENCY && lowestExpenseInPKR > 0 && (
+              {displayCurrency !== BASE_CURRENCY && lowestExpenseInPKR > 0 && (
                 <p className="text-xs text-gray-400 mt-2">≈ ₨{lowestExpenseInPKR.toLocaleString()} PKR</p>
               )}
             </div>
@@ -265,7 +231,7 @@ const TotalExpense = () => {
                       <div className="flex justify-between text-sm mb-1.5">
                         <span className="font-medium text-gray-700">{category}</span>
                         <span className="text-gray-600">
-                          {getCurrencySymbol(selectedCurrency)} {amount.toLocaleString()} 
+                          {getCurrencySymbol(displayCurrency)} {amount.toLocaleString(undefined, {maximumFractionDigits: 2})}
                           <span className="text-gray-400 ml-1">({percentage.toFixed(1)}%)</span>
                         </span>
                       </div>

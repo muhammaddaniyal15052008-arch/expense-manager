@@ -1,33 +1,34 @@
-import React, { createContext, useState, useEffect } from 'react'
+import { useState } from 'react'
+import { loadExpenses, saveExpenses } from '../utils/expenses'
 
-export const ExpenseData = createContext()
+import { ExpenseData } from './expenseData'
+
+const categories = ['All', 'Food', 'Transport', 'Shopping', 'Bills', 'Education', 'Savings']
 
 const ExpenseContext = (props) => {
-  const [addedExpense, setaddedExpense] = useState(() => {
-    const saveData = localStorage.getItem('expenses')
-    return saveData ? JSON.parse(saveData) : []
+  const [initial] = useState(() => {
+    try { return loadExpenses(window.localStorage) }
+    catch { return { expenses: [], blocked: true, error: 'Browser storage is unavailable; edits are session-only.' } }
   })
+  const [addedExpense, setaddedExpense] = useState(initial.expenses)
+  const [storageError, setStorageError] = useState(initial.error)
 
-  useEffect(() => {
-    localStorage.setItem('expenses', JSON.stringify(addedExpense));
-  }, [addedExpense]);
+  const updateExpenses = (expenses) => {
+    setaddedExpense(expenses)
+    if (initial.blocked) return
+    try {
+      saveExpenses(window.localStorage, expenses)
+      setStorageError('')
+    } catch {
+      setStorageError('Browser storage is unavailable. Changes may be lost when you close this page.')
+    }
+  }
 
-  const [categories, setCategories] = useState(['All', 'Food', 'Transport', 'Shopping', 'Bills', 'Education', 'Savings'])
-
-  // Delete expense function to ensure consistency
-  const deleteExpense = (id) => {
-    const updatedExpenses = addedExpense.filter((_, index) => index !== id);
-    setaddedExpense(updatedExpenses);
-  };
+  const addExpense = (expense) => updateExpenses([...addedExpense, expense])
+  const deleteExpense = (id) => updateExpenses(addedExpense.filter(expense => expense.id !== id))
 
   return (
-    <ExpenseData.Provider 
-      value={{
-        addedExpense,
-        setaddedExpense,
-        categories,
-        deleteExpense // Provide delete function
-      }}>
+    <ExpenseData.Provider value={{ addedExpense, addExpense, categories, deleteExpense, storageError }}>
       {props.children}
     </ExpenseData.Provider>
   )

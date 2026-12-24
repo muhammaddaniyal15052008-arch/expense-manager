@@ -1,22 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
-const CurrencyContext = createContext();
-
-export const useCurrency = () => {
-  const context = useContext(CurrencyContext);
-  if (!context) {
-    throw new Error('useCurrency must be used within CurrencyProvider');
-  }
-  return context;
-};
+import { CurrencyContext } from './currencyData';
 
 export const CurrencyProvider = ({ children }) => {
-  const [selectedCurrency, setSelectedCurrency] = useState('PKR');
-  const [exchangeRates, setExchangeRates] = useState({});
-  const [loading, setLoading] = useState(false);
-  const [lastUpdate, setLastUpdate] = useState(null);
   const BASE_CURRENCY = 'PKR';
+  const [selection, setSelection] = useState({ code: BASE_CURRENCY, revision: 0 });
+  const [result, setResult] = useState(null);
+  const selectedCurrency = selection.code;
 
   // All currencies list
   const allCurrencies = [
@@ -38,75 +29,59 @@ export const CurrencyProvider = ({ children }) => {
     'XOF', 'XPF', 'YER', 'ZAR', 'ZMW', 'ZWL'
   ];
 
-  const fetchExchangeRates = async (targetCurrency) => {
-    if (targetCurrency === BASE_CURRENCY) {
-      setExchangeRates({});
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      // Using ExchangeRate-API (free, no key needed for basic)
-      const response = await axios.get(
-        `https://api.exchangerate-api.com/v4/latest/${BASE_CURRENCY}`
-      );
-      
-      if (response.data && response.data.rates) {
-        const rate = response.data.rates[targetCurrency];
-        if (rate) {
-          setExchangeRates({ [targetCurrency]: rate });
-          setLastUpdate(new Date().toLocaleString());
-        } else {
-          // Fallback rate
-          setExchangeRates({ [targetCurrency]: 1 });
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching exchange rates:', error);
-      // Manual fallback rates for common currencies
-      const fallbackRates = {
-        USD: 0.0036, EUR: 0.0033, GBP: 0.0028, INR: 0.30, 
-        AED: 0.013, SAR: 0.0135, CAD: 0.0049, AUD: 0.0054,
-        JPY: 0.54, CNY: 0.026
-      };
-      setExchangeRates({ [targetCurrency]: fallbackRates[targetCurrency] || 1 });
-      setLastUpdate(new Date().toLocaleString());
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const convertAmount = (amountInPKR) => {
-    if (!amountInPKR || amountInPKR === 0) return 0;
-    if (!selectedCurrency || selectedCurrency === BASE_CURRENCY) {
-      return amountInPKR;
-    }
-    const rate = exchangeRates[selectedCurrency];
-    if (rate && rate !== 1) {
-      const converted = (amountInPKR * rate).toFixed(2);
-      return converted;
-    }
-    return amountInPKR;
+  const setSelectedCurrency = (code) => {
+    setSelection(previous => ({ code, revision: previous.revision + 1 }));
   };
 
   useEffect(() => {
-    fetchExchangeRates(selectedCurrency);
-  }, [selectedCurrency]);
+    if (selectedCurrency === 'PKR') return;
+    const controller = new AbortController();
+    let active = true;
+
+    axios.get('https://api.exchangerate-api.com/v4/latest/PKR', {
+      signal: controller.signal,
+      timeout: 10000
+    }).then(response => {
+      if (!active) return;
+      const rate = response.data?.rates?.[selectedCurrency];
+      if (typeof rate !== 'number' || !Number.isFinite(rate) || rate <= 0) {
+        throw new Error('Exchange rate unavailable');
+      }
+      setResult({ revision: selection.revision, rate, updated: new Date().toLocaleString() });
+    }).catch(() => {
+      if (active) setResult({ revision: selection.revision, rate: null, updated: null });
+    });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [selectedCurrency, selection.revision]);
+
+  const current = result?.revision === selection.revision ? result : null;
+  const loading = selectedCurrency !== BASE_CURRENCY && !current;
+  const displayCurrency = selectedCurrency !== BASE_CURRENCY && current?.rate ? selectedCurrency : BASE_CURRENCY;
+  const lastUpdate = displayCurrency !== BASE_CURRENCY ? current?.updated : null;
+  const currencyNotice = loading
+    ? `Loading exchange rate for ${selectedCurrency}. Showing PKR until it is available.`
+    : selectedCurrency !== BASE_CURRENCY && displayCurrency === BASE_CURRENCY
+      ? `Exchange rate for ${selectedCurrency} is unavailable. Amounts are shown in PKR; select a currency again to retry.`
+      : '';
+  const convertAmount = amountInPKR => Number(amountInPKR) *
+    (displayCurrency === BASE_CURRENCY ? 1 : current.rate);
 
   return (
-    <CurrencyContext.Provider
-      value={{
-        selectedCurrency,
-        setSelectedCurrency,
-        convertAmount,
-        exchangeRates,
-        loading,
-        lastUpdate,
-        BASE_CURRENCY,
-        allCurrencies
-      }}
-    >
+    <CurrencyContext.Provider value={{
+      selectedCurrency,
+      setSelectedCurrency,
+      displayCurrency,
+      convertAmount,
+      loading,
+      lastUpdate,
+      currencyNotice,
+      BASE_CURRENCY,
+      allCurrencies
+    }}>
       {children}
     </CurrencyContext.Provider>
   );

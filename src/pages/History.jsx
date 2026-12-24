@@ -1,22 +1,21 @@
 import React, { useContext, useState } from 'react'
-import { ExpenseData } from '../context/ExpenseContext'
-import { useCurrency } from '../context/CurrencyContext'
+import { ExpenseData } from '../context/expenseData'
+import { useCurrency } from '../context/currencyData'
+import { sumExpenses } from '../utils/expenses'
 
 const History = () => {
-  const { addedExpense, setaddedExpense, categories } = useContext(ExpenseData)
+  const { addedExpense, categories, deleteExpense: removeExpense } = useContext(ExpenseData)
   const { 
-    selectedCurrency, 
+    displayCurrency,
     convertAmount, 
-    BASE_CURRENCY,
-    allCurrencies 
+    BASE_CURRENCY
   } = useCurrency()
   
   const [selectedCategory, setselectedCategory] = useState('All')
 
   const deleteExpense = (id) => {
     if (window.confirm('Are you sure you want to delete this expense?')) {
-      const updatedExpenses = addedExpense.filter(expense => expense.id !== id);
-      setaddedExpense(updatedExpenses);
+      removeExpense(id);
     }
   }
 
@@ -34,10 +33,7 @@ const History = () => {
     return elem.category === selectedCategory;
   });
 
-  const totalExpenses = filteredExpenses.reduce((total, expense) => {
-    const converted = parseFloat(convertAmount(expense.inputExpense));
-    return total + (isNaN(converted) ? 0 : converted);
-  }, 0);
+  const totalExpenses = convertAmount(sumExpenses(filteredExpenses));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -116,9 +112,9 @@ const History = () => {
                   <div className="flex-1 space-y-2 sm:space-y-1">
                     <div className="flex items-center gap-3 flex-wrap">
                       <span className="text-lg font-bold text-gray-800">
-                        {getCurrencySymbol(selectedCurrency)} {typeof convertedAmount === 'string' ? parseFloat(convertedAmount).toFixed(2) : convertedAmount.toFixed(2)}
+                        {getCurrencySymbol(displayCurrency)} {typeof convertedAmount === 'string' ? parseFloat(convertedAmount).toFixed(2) : convertedAmount.toFixed(2)}
                       </span>
-                      {selectedCurrency !== BASE_CURRENCY && (
+                      {displayCurrency !== BASE_CURRENCY && (
                         <span className="text-xs text-gray-400">
                           ≈ ₨{elem.inputExpense}
                         </span>
@@ -165,11 +161,11 @@ const History = () => {
             </div>
             <div className="text-right">
               <span className="text-2xl font-bold text-white">
-                {getCurrencySymbol(selectedCurrency)} {totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {getCurrencySymbol(displayCurrency)} {totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>
-              {selectedCurrency !== BASE_CURRENCY && (
+              {displayCurrency !== BASE_CURRENCY && (
                 <p className="text-blue-200 text-xs mt-1">
-                  ≈ ₨{filteredExpenses.reduce((total, expense) => total + expense.inputExpense, 0).toLocaleString()} PKR
+                  ≈ ₨{sumExpenses(filteredExpenses).toLocaleString()} PKR
                 </p>
               )}
             </div>

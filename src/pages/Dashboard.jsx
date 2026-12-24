@@ -1,15 +1,18 @@
 import React, { useContext, useState } from 'react'
-import { ExpenseData } from '../context/ExpenseContext'
-import { useCurrency } from '../context/CurrencyContext'
+import { ExpenseData } from '../context/expenseData'
+import { useCurrency } from '../context/currencyData'
+import { parseExpenseAmount, sumExpenses } from '../utils/expenses'
 
 const Dashboard = () => {
-  const { addedExpense, setaddedExpense, categories } = useContext(ExpenseData)
+  const { addedExpense, addExpense, categories, deleteExpense: removeExpense } = useContext(ExpenseData)
   const { 
-    selectedCurrency, 
+    selectedCurrency,
+    displayCurrency,
     setSelectedCurrency, 
     convertAmount, 
     loading, 
     lastUpdate,
+    currencyNotice,
     BASE_CURRENCY,
     allCurrencies 
   } = useCurrency()
@@ -17,29 +20,32 @@ const Dashboard = () => {
   const [inputExpense, setinputExpense] = useState('')
   const [detail, setdetail] = useState('')
   const [selectedCat, setselectedCat] = useState('Food')
+  const [formError, setFormError] = useState('')
 
   const submitHandler = (e) => {
     e.preventDefault()
-    if (!inputExpense || inputExpense === '') return;
-    
-    const dateNow = new Date().toLocaleString();
-    const newExpense = {
-      id: Date.now(),
-      inputExpense: parseFloat(inputExpense),
-      date: dateNow,
-      category: selectedCat,
-      detail: detail || ''
+    const amount = parseExpenseAmount(inputExpense)
+    if (amount === null) {
+      setFormError('Enter a positive amount with up to two decimal places.')
+      return
     }
-    
-    setaddedExpense([...addedExpense, newExpense])
+    const now = new Date()
+    addExpense({
+      id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      inputExpense: amount,
+      date: now.toLocaleString(),
+      createdAt: now.toISOString(),
+      category: selectedCat,
+      detail: detail.trim()
+    })
     setinputExpense('')
     setdetail('')
+    setFormError('')
   }
 
   const deleteExpense = (id) => {
     if (window.confirm('Are you sure you want to delete this expense?')) {
-      const updatedExpenses = addedExpense.filter(expense => expense.id !== id);
-      setaddedExpense(updatedExpenses);
+      removeExpense(id)
     }
   }
 
@@ -52,10 +58,7 @@ const Dashboard = () => {
     return symbols[code] || code;
   };
 
-  const totalExpenses = addedExpense.reduce((total, expense) => {
-    const converted = parseFloat(convertAmount(expense.inputExpense));
-    return total + (isNaN(converted) ? 0 : converted);
-  }, 0);
+  const totalExpenses = convertAmount(sumExpenses(addedExpense));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -65,7 +68,7 @@ const Dashboard = () => {
           <div>
             <span className="text-white text-sm opacity-90">Displaying in:</span>
             <span className="text-white text-xl font-bold ml-2">
-              {getCurrencySymbol(selectedCurrency)} {selectedCurrency}
+              {getCurrencySymbol(displayCurrency)} {displayCurrency}
             </span>
             <span className="text-blue-100 text-sm ml-2">(Base: {BASE_CURRENCY})</span>
           </div>
@@ -81,6 +84,9 @@ const Dashboard = () => {
                 </option>
               ))}
             </select>
+            {currencyNotice && !loading && (
+              <button type="button" onClick={() => setSelectedCurrency(selectedCurrency)} className="text-xs text-white underline">Retry rate</button>
+            )}
             {loading && (
               <div className="text-white text-sm">
                 <span className="animate-pulse">⟳ Updating...</span>
@@ -107,14 +113,11 @@ const Dashboard = () => {
             </label>
             <input 
               value={inputExpense}
-              onChange={(e) => {
-                const value = e.target.value;
-                if (value === "" || /^[0-9\b]+$/.test(value)) {
-                  setinputExpense(value);
-                }
-              }}
-              placeholder={`Enter amount in ${BASE_CURRENCY}`} 
+              onChange={(e) => {setinputExpense(e.target.value); setFormError('')}}
+              placeholder={`Enter amount in ${BASE_CURRENCY}`}
               type="number"
+              min="0.01"
+              step="0.01"
               className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition"
               required
             />
@@ -150,7 +153,8 @@ const Dashboard = () => {
             </select>
           </div>
           
-          <button 
+          {formError && <p role="alert" className="text-sm text-red-700">{formError}</p>}
+          <button
             type="submit"
             className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 px-4 rounded-lg transition duration-200 ease-in-out transform hover:scale-[1.02] focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
           >
@@ -169,7 +173,7 @@ const Dashboard = () => {
           <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded-lg px-5 py-2.5">
             <span className="text-sm text-gray-600">Total:</span>
             <span className="text-xl font-bold text-blue-700 ml-2">
-              {getCurrencySymbol(selectedCurrency)} {totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              {getCurrencySymbol(displayCurrency)} {totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           </div>
         </div>
@@ -197,9 +201,9 @@ const Dashboard = () => {
                   <div className="flex-1 space-y-2 sm:space-y-1">
                     <div className="flex items-center gap-3 flex-wrap">
                       <span className="text-lg font-bold text-gray-800">
-                        {getCurrencySymbol(selectedCurrency)} {typeof convertedAmount === 'string' ? parseFloat(convertedAmount).toFixed(2) : convertedAmount.toFixed(2)}
+                        {getCurrencySymbol(displayCurrency)} {typeof convertedAmount === 'string' ? parseFloat(convertedAmount).toFixed(2) : convertedAmount.toFixed(2)}
                       </span>
-                      {selectedCurrency !== BASE_CURRENCY && (
+                      {displayCurrency !== BASE_CURRENCY && (
                         <span className="text-xs text-gray-400">
                           ≈ ₨{elem.inputExpense}
                         </span>

@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "vite",
     "lint": "eslint .",
-     "build": "vite build --base=/expense-manager/",
+    "test": "node --test",
+    "build": "vite build --base=/expense-manager/",
     "preview": "vite preview",
-    "predeploy": "npm run build && echo. > dist/.nojekyll",
+    "predeploy": "npm run build",
     "deploy": "gh-pages -d dist"
   },
   "dependencies": {
