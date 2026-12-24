@@ -15,9 +15,9 @@ A responsive personal expense tracker built with React. Record spending in Pakis
 
 | Screen | Purpose |
 | --- | --- |
-| Dashboard | Add an expense and review recent spending. |
-| History | Browse and filter transactions by category. |
-| Total Expense | Review spending statistics and category breakdowns. |
+| Dashboard (`#/`) | Add an expense and review recent spending. |
+| History (`#/history`) | Browse and filter transactions by category. |
+| Total Expense (`#/totalexpense`) | Review spending statistics and category breakdowns. |
 
 ## Screenshots
 
@@ -60,6 +60,7 @@ Open the local URL printed by Vite.
 ```bash
 npm run build   # production build
 npm run lint    # ESLint checks
+npm test        # automated regression tests
 npm run preview # preview the production build
 ```
 
@@ -82,7 +83,7 @@ src/
 
 ## Data and exchange rates
 
-This is a front-end learning project, not a bank-connected or multi-user finance application. Expenses remain in the current browser's local storage; clearing site data removes them. Converted amounts are estimates; availability depends on the exchange-rate service. No server-side account or database is required.
+This is a front-end learning project, not a bank-connected or multi-user finance application. Expenses remain in the current browser's local storage; clearing site data removes them. Converted amounts are estimates; when a requested rate is unavailable, the application displays PKR rather than presenting an unconverted amount as another currency. No server-side account or database is required.
 
 ## Author
 
