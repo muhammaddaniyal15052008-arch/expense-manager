@@ -2,6 +2,8 @@
 
 A responsive personal expense tracker built with React. Record spending in Pakistani rupees (PKR), view transaction history, and explore spending totals by category and time period.
 
+**[Open the live demo](https://muhammaddaniyal15052008-arch.github.io/expense-manager/)** · Hosted on GitHub Pages.
+
 ## Features
 
 - Add an expense with an amount, category, optional description, and date.
