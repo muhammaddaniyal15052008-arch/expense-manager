@@ -1,179 +1,42 @@
-import React, { useContext, useState } from 'react'
-import { ExpenseData } from '../context/expenseData'
-import { useCurrency } from '../context/currencyData'
-import { sumExpenses } from '../utils/expenses'
-
-const History = () => {
-  const { addedExpense, categories, deleteExpense: removeExpense } = useContext(ExpenseData)
-  const { 
-    displayCurrency,
-    convertAmount, 
-    BASE_CURRENCY
-  } = useCurrency()
-  
-  const [selectedCategory, setselectedCategory] = useState('All')
-
-  const deleteExpense = (id) => {
-    if (window.confirm('Are you sure you want to delete this expense?')) {
-      removeExpense(id);
-    }
+import {useContext,useState} from 'react'
+import {Link} from 'react-router-dom'
+import {ExpenseData} from '../context/expenseData'
+import {sumExpenses} from '../utils/expenses'
+import {filterRecords,expensesCsv,localDate,monthKey} from '../utils/finance'
+import {PageHeader,TransactionList,ExpenseForm} from '../components/ExpenseUI'
+import {useMoney} from '../context/useMoney'
+import CategoryPicker from '../components/CategoryPicker'
+import Icon from '../components/Icon'
+export default function History(){
+  const {addedExpense,categories,deleteExpense}=useContext(ExpenseData), {money}=useMoney()
+  const [search,setSearch]=useState(''),[category,setCategory]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[editing,setEditing]=useState(null),[remove,setRemove]=useState(null),[exportError,setExportError]=useState('')
+  const invalidRange=from&&to&&from>to
+  const records=invalidRange?[]:filterRecords(addedExpense,{category,search,from,to})
+  const reset=()=>{setSearch('');setCategory('');setFrom('');setTo('')}
+  const exportCsv=()=>{
+    if(!records.length)return
+    try {
+      const blob=new Blob([expensesCsv(records)],{type:'text/csv;charset=utf-8;'})
+      const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='expenses-'+localDate()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setExportError('')
+    }catch{setExportError('Could not export the file. Try again.')}
   }
-
-  const getCurrencySymbol = (code) => {
-    const symbols = {
-      PKR: '₨', USD: '$', EUR: '€', GBP: '£', INR: '₹',
-      AED: 'د.إ', SAR: '﷼', CAD: 'C$', AUD: 'A$', JPY: '¥',
-      CNY: '¥', TRY: '₺'
-    };
-    return symbols[code] || code;
-  };
-
-  const filteredExpenses = addedExpense.filter((elem) => {
-    if (selectedCategory === "All") return true;
-    return elem.category === selectedCategory;
-  });
-
-  const totalExpenses = convertAmount(sumExpenses(filteredExpenses));
-
-  return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      {/* Header Section */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-1 h-8 bg-blue-600 rounded-full"></div>
-          <h1 className="text-3xl font-bold text-gray-800">Expense History</h1>
-        </div>
-        <p className="text-gray-600 ml-4">View and manage all your past expenses</p>
+  return <>
+    <PageHeader eyebrow="YOUR RECORDS" title="Transactions" subtitle="Search, filter, edit and export your spending."><Link to="/" className="primary-button"><Icon name="plus" size={18}/> New expense</Link></PageHeader>
+    {editing&&<section className="panel edit-panel"><div className="panel-heading"><div><p className="eyebrow">EDIT TRANSACTION</p><h2>Update expense</h2></div><button className="icon-button" aria-label="Close editor" type="button" onClick={()=>setEditing(null)}><Icon name="close"/></button></div><ExpenseForm key={editing.id} expense={editing} onDone={()=>setEditing(null)}/></section>}
+    {remove&&<div className="notice warning confirm-notice" role="alert"><span>Delete “{remove.detail||remove.category}” ({money(remove.inputExpense)})? This cannot be undone.</span><button type="button" className="danger-button" onClick={()=>{deleteExpense(remove.id);if(editing?.id===remove.id)setEditing(null);setRemove(null)}}>Delete expense</button><button type="button" className="text-button" onClick={()=>setRemove(null)}>Cancel</button></div>}
+    <section className="panel history-panel">
+      <div className="panel-heading"><div><p className="eyebrow">FILTERED OVERVIEW</p><h2>{records.length} transaction{records.length===1?'':'s'}</h2><p className="muted small">Total: <strong className="dark-text">{money(sumExpenses(records))}</strong></p></div><button className="secondary-button" type="button" disabled={!records.length} onClick={exportCsv}><Icon name="download" size={17}/> Export CSV</button></div>
+      <div className="filters">
+        <label className="search-field filter-search"><Icon name="search" size={18}/><input type="search" aria-label="Search transactions" placeholder="Search notes or categories" value={search} onChange={e=>setSearch(e.target.value)}/></label>
+        <CategoryPicker label="Filter category" categories={categories} value={category} onChange={setCategory} allowAll/>
+        <label className="date-filter">From<input className="input" type="date" aria-label="From date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+        <label className="date-filter">To<input className="input" type="date" aria-label="To date" value={to} onChange={e=>setTo(e.target.value)}/></label>
       </div>
-
-      {/* Main Content Card */}
-      <div className="bg-white rounded-xl shadow-md p-6">
-        {/* Header with Filter */}
-        <div className="mb-6 pb-4 border-b border-gray-200">
-          <div className="flex justify-between items-center flex-wrap gap-4">
-            <div className="flex items-center gap-3">
-              <h2 className="text-xl font-semibold text-gray-800">
-                All Transactions
-              </h2>
-              <span className="px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-700">
-                {filteredExpenses.length} {filteredExpenses.length === 1 ? 'expense' : 'expenses'}
-              </span>
-            </div>
-            <div className="flex items-center gap-3">
-              <label className="text-sm font-medium text-gray-700">Filter by:</label>
-              <select
-                value={selectedCategory}
-                onChange={(e) => setselectedCategory(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 bg-white text-gray-700 text-sm font-medium transition"
-              >
-                {categories.map((category) => (
-                  <option key={category} value={category}>
-                    {category}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-        
-        {/* Empty State */}
-        {addedExpense.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="text-gray-300 mb-4">
-              <svg className="w-20 h-20 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No Expenses Yet</h3>
-            <p className="text-gray-500">Add your first expense from the dashboard</p>
-          </div>
-        ) : filteredExpenses.length === 0 ? (
-          /* No results for selected category */
-          <div className="text-center py-12">
-            <div className="text-gray-300 mb-4">
-              <svg className="w-20 h-20 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-              </svg>
-            </div>
-            <h3 className="text-xl font-semibold text-gray-700 mb-2">No Expenses Found</h3>
-            <p className="text-gray-500">No expenses found in category: {selectedCategory}</p>
-          </div>
-        ) : (
-          /* Expenses List */
-          <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
-            {[...filteredExpenses].reverse().map((elem) => {
-              const convertedAmount = convertAmount(elem.inputExpense);
-              
-              return (
-                <div 
-                  key={elem.id} 
-                  className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-all duration-200 group"
-                >
-                  <div className="flex-1 space-y-2 sm:space-y-1">
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <span className="text-lg font-bold text-gray-800">
-                        {getCurrencySymbol(displayCurrency)} {typeof convertedAmount === 'string' ? parseFloat(convertedAmount).toFixed(2) : convertedAmount.toFixed(2)}
-                      </span>
-                      {displayCurrency !== BASE_CURRENCY && (
-                        <span className="text-xs text-gray-400">
-                          ≈ ₨{elem.inputExpense}
-                        </span>
-                      )}
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                        {elem.category}
-                      </span>
-                    </div>
-                    {elem.detail && (
-                      <p className="text-sm text-gray-600">
-                        📝 {elem.detail}
-                      </p>
-                    )}
-                    <div className="text-xs text-gray-400">
-                      📅 {elem.date}
-                    </div>
-                  </div>
-                  <button 
-                    onClick={() => deleteExpense(elem.id)}
-                    className="mt-3 sm:mt-0 text-red-500 hover:text-red-700 font-medium px-3 py-1.5 rounded-lg hover:bg-red-50 transition-all duration-200"
-                  >
-                    Delete
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Total Summary Card */}
-      {filteredExpenses.length > 0 && (
-        <div className="mt-6 bg-gradient-to-r from-blue-600 to-blue-700 rounded-xl shadow-md p-5">
-          <div className="flex justify-between items-center flex-wrap gap-3">
-            <div>
-              <span className="text-blue-100 text-sm font-medium">
-                Total Expenses
-              </span>
-              {selectedCategory !== 'All' && (
-                <span className="text-blue-200 text-xs ml-2">
-                  • {selectedCategory}
-                </span>
-              )}
-            </div>
-            <div className="text-right">
-              <span className="text-2xl font-bold text-white">
-                {getCurrencySymbol(displayCurrency)} {totalExpenses.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-              {displayCurrency !== BASE_CURRENCY && (
-                <p className="text-blue-200 text-xs mt-1">
-                  ≈ ₨{sumExpenses(filteredExpenses).toLocaleString()} PKR
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
+      <div className="filter-quick"><button type="button" className="chip" onClick={()=>{setFrom(monthKey()+'-01');setTo(localDate())}}>This month</button><button type="button" className="chip" onClick={()=>{setFrom(localDate());setTo(localDate())}}>Today</button><button type="button" className="text-button" onClick={reset}>Clear filters</button></div>
+      {invalidRange&&<p className="error-text" role="alert">The start date must be before or equal to the end date.</p>}
+      {exportError&&<p className="error-text" role="alert">{exportError}</p>}
+      <div className="table-header"><span>Expense</span><span>Amount</span><span>Actions</span></div>
+      <TransactionList records={records} onEdit={setEditing} onDelete={setRemove} empty={addedExpense.length?'No transactions match the current filters.':'Add your first expense from Overview.'}/>
+    </section>
+  </>
 }
-
-export default History

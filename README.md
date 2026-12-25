@@ -2,40 +2,28 @@
 
 A responsive personal expense tracker built with React. Record spending in Pakistani rupees (PKR), view transaction history, and explore spending totals by category and time period.
 
-**[Open the live demo](https://muhammaddaniyal15052008-arch.github.io/expense-manager/)** · Hosted on GitHub Pages.
+**[Open the live demo](https://expense-manager-opal-omega.vercel.app/)** · Also hosted on [GitHub Pages](https://muhammaddaniyal15052008-arch.github.io/expense-manager/).
 
 ## Features
 
-- Add an expense with an amount, category, optional description, and date.
-- View recent expenses and delete individual transactions.
-- Filter transaction history by category.
-- See all-time, monthly, and yearly totals, transaction counts, average, highest and lowest expenses, and a category breakdown.
-- Choose a display currency; amounts are stored in PKR and converted for display using ExchangeRate-API when available.
-- Keep expense records in the browser using local storage.
+- Record expenses in PKR, with a date, category and optional note.
+- Create custom categories and reuse them after reopening the app; search compact category and currency pickers.
+- View today's and monthly spending, set a month-specific budget, and track remaining spending.
+- Search and filter transactions by category, text and date; edit or delete individual entries.
+- Export the filtered transaction list as a CSV in original PKR amounts.
+- Explore spending for a selected month, current year or all time, with category breakdowns and transaction statistics.
+- Choose a display currency using ExchangeRate-API when available; amounts always remain stored in PKR.
+- Expenses, custom categories and budgets stay in browser-local storage. No account or bank connection is required.
 
 ## Screens and navigation
 
 | Screen | Purpose |
 | --- | --- |
-| Dashboard (`#/`) | Add an expense and review recent spending. |
-| History (`#/history`) | Browse and filter transactions by category. |
-| Total Expense (`#/totalexpense`) | Review spending statistics and category breakdowns. |
+| Overview (`#/`) | Summary, budget, quick expense entry, seven-day activity and recent transactions. |
+| Transactions (`#/history`) | Search, filter, edit, delete and export transactions. |
+| Insights (`#/totalexpense`) | Reports and spending breakdowns by chosen period. |
 
-## Screenshots
-
-Screenshots from the running app; the history and summary use fictional example transactions.
-
-### Dashboard
-
-![Expense dashboard](docs/screenshots/expense-dashboard.jpg)
-
-### Transaction history
-
-![Expense history](docs/screenshots/expense-history.jpg)
-
-### Spending summary
-
-![Expense totals and categories](docs/screenshots/expense-summary.jpg)
+The original version's screenshots remain in `docs/screenshots/` for reference; the live demo has the refreshed green dashboard design.
 
 ## Tech stack
 
@@ -85,7 +73,7 @@ src/
 
 ## Data and exchange rates
 
-This is a front-end learning project, not a bank-connected or multi-user finance application. Expenses remain in the current browser's local storage; clearing site data removes them. Converted amounts are estimates; when a requested rate is unavailable, the application displays PKR rather than presenting an unconverted amount as another currency. No server-side account or database is required.
+This is a front-end learning project, not a bank-connected or multi-user finance application. Expenses and preferences remain in the current browser's local storage; clearing site data removes them. The two demo hosts have separate browser storage, so records do not sync between them. Export a CSV periodically if you need a separate record. Converted amounts are estimates; when a requested rate is unavailable, the application displays PKR rather than presenting an unconverted amount as another currency. No server-side account or database is required.
 
 ## Author
 
