@@ -212,3 +212,10 @@ textarea.input{display:block;max-width:100%;width:100%}
   .transaction{grid-template-columns:30px minmax(0,1fr) auto}
   .stat-value-long{font-size:.86rem}
 }
+
+/* Full user-held guest workspace backup; independent of transaction filters. */
+.backup-actions{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:flex-end;gap:8px;max-width:100%;min-width:0}
+.backup-export{position:relative;min-width:0;max-width:100%}
+.backup-message{font-size:12px;line-height:1.45;margin-top:7px;max-width:280px;overflow-wrap:anywhere}
+.backup-message .text-button{display:block;margin-top:5px}
+@media(max-width:600px){.backup-actions{justify-content:flex-start;width:100%}.backup-message{max-width:100%}}

@@ -7,6 +7,7 @@ import {PageHeader,TransactionList,ExpenseForm} from '../components/ExpenseUI'
 import {useMoney} from '../context/useMoney'
 import CategoryPicker from '../components/CategoryPicker'
 import Icon from '../components/Icon'
+import BackupExport from '../components/BackupExport'
 export default function History(){
   const {addedExpense,categories,deleteExpense}=useContext(ExpenseData), {money}=useMoney()
   const [search,setSearch]=useState(''),[category,setCategory]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[editing,setEditing]=useState(null),[remove,setRemove]=useState(null),[exportError,setExportError]=useState('')
@@ -25,7 +26,7 @@ export default function History(){
     {editing&&<section className="panel edit-panel"><div className="panel-heading"><div><p className="eyebrow">EDIT TRANSACTION</p><h2>Update expense</h2></div><button className="icon-button" aria-label="Close editor" type="button" onClick={()=>setEditing(null)}><Icon name="close"/></button></div><ExpenseForm key={editing.id} expense={editing} onDone={()=>setEditing(null)}/></section>}
     {remove&&<div className="notice warning confirm-notice" role="alert"><span>Delete “{remove.detail||remove.category}” ({money(remove.inputExpense)})? This cannot be undone.</span><button type="button" className="danger-button" onClick={()=>{deleteExpense(remove.id);if(editing?.id===remove.id)setEditing(null);setRemove(null)}}>Delete expense</button><button type="button" className="text-button" onClick={()=>setRemove(null)}>Cancel</button></div>}
     <section className="panel history-panel">
-      <div className="panel-heading"><div><p className="eyebrow">FILTERED OVERVIEW</p><h2>{records.length} transaction{records.length===1?'':'s'}</h2><p className="muted small">Total: <strong className="dark-text">{money(sumExpenses(records))}</strong></p></div><button className="secondary-button" type="button" disabled={!records.length} onClick={exportCsv}><Icon name="download" size={17}/> Export CSV</button></div>
+      <div className="panel-heading"><div><p className="eyebrow">FILTERED OVERVIEW</p><h2>{records.length} transaction{records.length===1?'':'s'}</h2><p className="muted small">Total: <strong className="dark-text">{money(sumExpenses(records))}</strong></p></div><div className="backup-actions"><button className="secondary-button" type="button" disabled={!records.length} onClick={exportCsv}><Icon name="download" size={17}/> Export CSV</button><BackupExport/></div></div>
       <div className="filters">
         <label className="search-field filter-search"><Icon name="search" size={18}/><input type="search" aria-label="Search transactions" placeholder="Search notes or categories" value={search} onChange={e=>setSearch(e.target.value)}/></label>
         <CategoryPicker label="Filter category" categories={categories} value={category} onChange={setCategory} allowAll/>
