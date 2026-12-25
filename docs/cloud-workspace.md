@@ -25,3 +25,18 @@ The existing guest browser workspace is preserved. A signed-in person uses a sep
 - https://supabase.com/docs/guides/auth/redirect-urls
 - https://supabase.com/docs/guides/auth/auth-smtp
 - https://supabase.com/docs/guides/database/postgres/row-level-security
+
+## Local browser/SQL QA
+
+The browser regression `qa/mock-browser.py` runs the built frontend with Playwright and a deliberately simulated Auth/REST service. It verifies auth screens, separate accounts, guest preservation, explicit import (including repeat after a deleted import), create/edit transactions, budget/category writes, reload/logout and viewport widths 320–1440px. It is not evidence of real hosted sign-in or email delivery.
+
+Install Python Playwright plus your Chromium browser; set `CHROMIUM_PATH` to its executable. Build the fake-service frontend and serve the build using a local static HTTP server:
+
+```sh
+VITE_SUPABASE_URL=https://expense-dev.example.test VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_test_only_fake_key npx vite build --base=/
+python3 -m http.server 4181 --bind 127.0.0.1 --directory dist
+# In another terminal:
+CHROMIUM_PATH=/path/to/chromium python3 qa/mock-browser.py
+```
+
+The SQL fixture suite was also executed locally in a disposable PostgreSQL WASM database with synthetic Supabase-style auth claim functions, passing owner isolation, anonymous restrictions, atomic import, repeat/deleted import handling, version conflicts and rollback. Actual hosted Auth accounts and email redirects still require end-to-end validation. Do not deploy a fake-service build or enter real financial information in development.

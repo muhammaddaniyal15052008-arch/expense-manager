@@ -48,6 +48,7 @@ export default function AuthPanel({initialMode='signin',notice='',onGuest,onComp
     <section className="auth-card">
       <p className="eyebrow">PRIVATE WORKSPACE</p><h2>{title}</h2>
       <p className="subtitle">{mode==='signin'?'Sign in to your cloud workspace.':mode==='signup'?'Create an account and confirm your email.':mode==='forgot'?'We will request a secure reset link to your email.':'Set a secure new password for your account.'}</p>
+      {import.meta.env.VITE_STAGE_NOTICE&&<p className="notice warning" role="status">{import.meta.env.VITE_STAGE_NOTICE}</p>}
       {notice&&<p className="notice warning" role="status">{notice}</p>}
       {!cloudConfigured&&<p role="status" className="notice warning">Cloud sign-in is unavailable in this build. Continue with your local guest workspace.</p>}
       <form className="auth-form" onSubmit={submit}>

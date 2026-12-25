@@ -29,7 +29,7 @@ export async function allOwnedRows(client,table,userId,columns,order){
 }
 export async function fetchCloudWorkspace(client,userId){
   const [expenses,categories,budgets,receipts]=await Promise.all([
-    allOwnedRows(client,'expense_records',userId,'id,amount_cents,category,note,spent_on,version',['id']),
+    allOwnedRows(client,'expense_records',userId,'id,amount_cents,category,note,spent_on,version,created_at',['created_at','id']),
     allOwnedRows(client,'expense_categories',userId,'name,name_key',['name_key']),
     allOwnedRows(client,'expense_budgets',userId,'month,amount_cents,version',['month']),
     allOwnedRows(client,'expense_import_receipts',userId,'kind,source_key',['kind','source_key'])
