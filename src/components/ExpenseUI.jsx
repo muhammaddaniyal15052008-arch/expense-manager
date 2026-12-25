@@ -8,10 +8,10 @@ import CurrencyPicker from './CurrencyPicker'
 import Icon from './Icon'
 
 export function PageHeader({eyebrow,title,subtitle,children}){
-  return <header className="page-header"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="subtitle">{subtitle}</p></div><div className="header-actions">{children}<CurrencyPicker/></div></header>
+  return <header className="page-header"><div><p className="eyebrow">{eyebrow}</p><h1>{title}</h1><p className="subtitle">{subtitle}</p></div><div className={'header-actions '+(children?'has-page-action':'currency-only')}>{children}<CurrencyPicker className="page-currency"/></div></header>
 }
 export function StatCard({label,value,note,icon,featured=false}){
-  return <article className={'stat-card '+(featured?'featured':'')}><div className="stat-label"><span>{label}</span><span className="stat-icon"><Icon name={icon} size={20}/></span></div><div className="stat-value">{value}</div><p>{note}</p></article>
+  return <article className={'stat-card '+(featured?'featured':'')}><div className="stat-label"><span>{label}</span><span className="stat-icon"><Icon name={icon} size={20}/></span></div><div className={'stat-value '+(String(value).length>15?'stat-value-long':'')}>{value}</div><p>{note}</p></article>
 }
 export function ExpenseForm({expense=null,onDone}){
   const {categories,addCategory,addExpense,editExpense}=useContext(ExpenseData)
@@ -56,6 +56,6 @@ export function SpendingBreakdown({records,limit=8}){
   })}</div>
 }
 export function WeekChart({records}){
-  const {money}=useMoney();const days=dailyTotals(records),max=Math.max(1,...days.map(d=>d.amount))
-  return <div className="week-chart" aria-label="Daily spending over the last seven days">{days.map(d=><div key={d.key} className="chart-column"><span title={money(d.amount)} className="chart-amount">{d.amount?money(d.amount):'–'}</span><div className="bar-track"><div className="chart-bar" style={{height:(d.amount?Math.max(4,d.amount/max*100):2)+'%'}}/></div><span>{d.label}</span></div>)}</div>
+  const {money,compactMoney,currency}=useMoney();const days=dailyTotals(records),max=Math.max(1,...days.map(d=>d.amount))
+  return <><p className="chart-currency muted small">Amounts in {currency} · rounded chart labels</p><div className="week-chart" aria-label="Daily spending over the last seven days">{days.map(d=><div key={d.key} className="chart-column" aria-label={d.label+': '+money(d.amount)}><span title={money(d.amount)} className="chart-amount">{d.amount?compactMoney(d.amount):'–'}</span><div className="bar-track"><div className="chart-bar" style={{height:(d.amount?Math.max(4,d.amount/max*100):2)+'%'}}/></div><span>{d.label}</span></div>)}</div></>
 }

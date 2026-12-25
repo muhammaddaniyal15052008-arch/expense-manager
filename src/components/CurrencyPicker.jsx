@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCurrency } from '../context/currencyData'
+import { anchorPanel } from '../utils/anchoredPanel'
 
 const currencyNames = new Intl.DisplayNames(['en'], { type: 'currency' })
 
@@ -24,34 +25,7 @@ export default function CurrencyPicker({ label = 'Display currency', className =
 
   useEffect(() => {
     if (!open) return
-    // Anchor the popover within the available viewport, even inside the sticky navbar.
-    const position = () => {
-      const anchor = buttonRef.current?.getBoundingClientRect()
-      const panel = panelRef.current
-      if (!anchor || !panel) return
-      const viewport = window.visualViewport
-      const left = viewport?.offsetLeft ?? 0
-      const top = viewport?.offsetTop ?? 0
-      const width = viewport?.width ?? window.innerWidth
-      const height = viewport?.height ?? window.innerHeight
-      const panelWidth = Math.max(0, Math.min(320, width - 24))
-      const below = top + height - anchor.bottom - 20
-      const above = anchor.top - top - 20
-      const placeAbove = below < 240 && above > below
-      const availableHeight = Math.max(0, placeAbove ? above : below)
-      panel.style.width = panelWidth + 'px'
-      panel.style.left = Math.max(left + 12, Math.min(anchor.right - panelWidth, left + width - panelWidth - 12)) + 'px'
-      panel.style.maxHeight = Math.min(380, availableHeight) + 'px'
-      if (placeAbove) {
-        panel.style.top = 'auto'
-        panel.style.bottom = (window.innerHeight - anchor.top + 8) + 'px'
-      } else {
-        panel.style.top = (anchor.bottom + 8) + 'px'
-        panel.style.bottom = 'auto'
-      }
-      panel.style.visibility = 'visible'
-    }
-    position()
+    const stopPositioning = anchorPanel(() => buttonRef.current, () => panelRef.current, { align: 'right' })
     // Do not summon a mobile keyboard merely by opening the picker.
     if (window.matchMedia?.('(pointer: fine)').matches) searchRef.current?.focus()
     const onOutside = event => {
@@ -68,17 +42,10 @@ export default function CurrencyPicker({ label = 'Display currency', className =
     }
     document.addEventListener('pointerdown', onOutside)
     document.addEventListener('keydown', onKey)
-    window.addEventListener('resize', position)
-    window.addEventListener('scroll', position, true)
-    window.visualViewport?.addEventListener('resize', position)
-    window.visualViewport?.addEventListener('scroll', position)
     return () => {
       document.removeEventListener('pointerdown', onOutside)
       document.removeEventListener('keydown', onKey)
-      window.removeEventListener('resize', position)
-      window.removeEventListener('scroll', position, true)
-      window.visualViewport?.removeEventListener('resize', position)
-      window.visualViewport?.removeEventListener('scroll', position)
+      stopPositioning()
     }
   }, [open])
 
@@ -128,7 +95,7 @@ export default function CurrencyPicker({ label = 'Display currency', className =
           role="dialog"
           aria-label="Choose display currency"
           onKeyDown={handleArrowKeys}
-          className="fixed z-[100] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-xl shadow-slate-900/15"
+          className="currency-panel fixed z-[100] flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-xl shadow-slate-900/15"
           style={{ visibility: 'hidden' }}
         >
           <div className="shrink-0 border-b border-slate-100 px-4 pt-3 pb-3">
