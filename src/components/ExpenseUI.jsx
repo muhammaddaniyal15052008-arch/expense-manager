@@ -1,4 +1,4 @@
-import {useContext,useState} from 'react'
+import {useContext,useRef,useState} from 'react'
 import {useMoney} from '../context/useMoney'
 import {ExpenseData} from '../context/expenseData'
 import {parseExpenseAmount,sumExpenses} from '../utils/expenses'
@@ -15,25 +15,34 @@ export function StatCard({label,value,note,icon,featured=false}){
 }
 export function ExpenseForm({expense=null,onDone}){
   const {categories,addCategory,addExpense,editExpense}=useContext(ExpenseData)
-  const [amount,setAmount]=useState(expense?String(expense.inputExpense):''),[category,setCategory]=useState(expense?.category||categories[0]),[detail,setDetail]=useState(expense?.detail||''),[date,setDate]=useState(expense?dateKey(expense)||localDate():localDate()),[error,setError]=useState(''),[success,setSuccess]=useState('')
-  const submit=e=>{
+  const [amount,setAmount]=useState(expense?String(expense.inputExpense):''),[category,setCategory]=useState(expense?.category||categories[0]),[detail,setDetail]=useState(expense?.detail||''),[date,setDate]=useState(expense?dateKey(expense)||localDate():localDate()),[error,setError]=useState(''),[success,setSuccess]=useState(''),[pending,setPending]=useState(false)
+  const pendingEntry=useRef(null)
+  const submit=async e=>{
     e.preventDefault()
+    if(pending)return
     const value=parseExpenseAmount(amount), parsed=dateFromInput(date)
     if(value===null){setError('Enter a positive amount with up to two decimal places.');return}
     if(!parsed||date>localDate()){setError('Choose a valid expense date up to today.');return}
     if(!category){setError('Choose a category.');return}
     const dateValue=expense&&date===dateKey(expense)?{createdAt:expense.createdAt,date:expense.date}:{createdAt:parsed.toISOString(),date:parsed.toLocaleDateString()}
     const item={inputExpense:value,category,detail:detail.trim(),...dateValue}
-    if(expense) {editExpense(expense.id,item);onDone?.();return}
-    addExpense({...item,id:globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random()})
-    setAmount('');setDetail('');setDate(localDate());setError('');setSuccess('Expense added successfully.')
+    setPending(true);setError('');setSuccess('')
+    try{
+      if(expense){await editExpense(expense.id,item,expense.version);onDone?.();return}
+      const signature=JSON.stringify(item)
+      if(pendingEntry.current?.signature!==signature)pendingEntry.current={signature,id:globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random()}
+      await addExpense({...item,id:pendingEntry.current.id})
+      pendingEntry.current=null
+      setAmount('');setDetail('');setDate(localDate());setSuccess('Expense added successfully.')
+    }catch(err){setError(err?.message||'Expense could not be saved.')}
+    finally{setPending(false)}
   }
   return <form className="expense-form" onSubmit={submit}>
-    <label>Amount <span className="muted small">(PKR)</span><span className="amount-input"><span>PKR</span><input name="amount" aria-label="Expense amount" inputMode="decimal" autoComplete="off" placeholder="0.00" value={amount} onChange={e=>{setAmount(e.target.value);setError('');setSuccess('')}} required/></span></label>
-    <div className="form-grid"><div><label className="field-label">Category</label><CategoryPicker label="Expense category" categories={categories} value={category} onChange={setCategory} addCategory={addCategory}/></div><label>Date<input aria-label="Expense date" type="date" className="input" max={localDate()} value={date} onChange={e=>setDate(e.target.value)} required/></label></div>
-    <label>Note <span className="muted small">(optional)</span><textarea aria-label="Expense note" placeholder="What did you spend on?" className="input note-input" value={detail} onChange={e=>setDetail(e.target.value)} maxLength={300}/></label>
+    <label>Amount <span className="muted small">(PKR)</span><span className="amount-input"><span>PKR</span><input name="amount" aria-label="Expense amount" inputMode="decimal" autoComplete="off" placeholder="0.00" disabled={pending} value={amount} onChange={e=>{setAmount(e.target.value);setError('');setSuccess('')}} required/></span></label>
+    <div className="form-grid"><div><label className="field-label">Category</label><CategoryPicker label="Expense category" categories={categories} value={category} onChange={setCategory} addCategory={addCategory} disabled={pending}/></div><label>Date<input aria-label="Expense date" type="date" className="input" max={localDate()} disabled={pending} value={date} onChange={e=>setDate(e.target.value)} required/></label></div>
+    <label>Note <span className="muted small">(optional)</span><textarea aria-label="Expense note" placeholder="What did you spend on?" className="input note-input" disabled={pending} value={detail} onChange={e=>setDetail(e.target.value)} maxLength={300}/></label>
     {error&&<p role="alert" className="error-text">{error}</p>}{success&&<p role="status" className="success-text">{success}</p>}
-    <div className="form-actions"><button type="submit" className="primary-button"><Icon name={expense?'check':'plus'} size={18}/>{expense?'Save changes':'Add expense'}</button>{expense&&<button type="button" className="secondary-button" onClick={onDone}>Cancel</button>}</div>
+    <div className="form-actions"><button type="submit" className="primary-button" disabled={pending}><Icon name={expense?'check':'plus'} size={18}/>{pending?'Saving…':expense?'Save changes':'Add expense'}</button>{expense&&<button type="button" className="secondary-button" onClick={onDone} disabled={pending}>Cancel</button>}</div>
   </form>
 }
 const categoryIcon={'food':'food','transport':'transport','shopping':'shopping','bills':'bills','education':'education','health':'health','savings':'wallet','entertainment':'chart'}

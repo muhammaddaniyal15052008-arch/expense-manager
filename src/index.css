@@ -212,3 +212,67 @@ textarea.input{display:block;max-width:100%;width:100%}
   .transaction{grid-template-columns:30px minmax(0,1fr) auto}
   .stat-value-long{font-size:.86rem}
 }
+
+/* Cloud auth uses the same green visual language, with a single-column mobile flow. */
+.auth-screen{min-height:100dvh;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:center;max-width:1180px;margin:auto;padding:clamp(18px,5vw,64px);gap:clamp(22px,5vw,72px)}
+.auth-intro{background:linear-gradient(145deg,#163d33,#21634d);color:#edf7ee;border-radius:24px;padding:clamp(24px,4vw,48px);min-width:0;display:grid;gap:20px}
+.auth-intro .auth-brand{margin-bottom:12px}
+.auth-intro .eyebrow{color:#c3dec9;margin:0}
+.auth-intro h1{font-size:clamp(2.15rem,4vw,3.5rem);line-height:1.05}
+.auth-intro>p:not(.eyebrow){color:#d3e8d9;line-height:1.55}
+.auth-feature{display:flex;align-items:flex-start;gap:12px;background:#ffffff12;border:1px solid #ffffff24;border-radius:12px;padding:13px;min-width:0}
+.auth-feature>svg{flex:none;color:#d7eecb;margin-top:2px}
+.auth-feature div{min-width:0}
+.auth-feature strong,.auth-feature span{display:block}
+.auth-feature strong{font-size:.9rem;font-weight:700}
+.auth-feature span{color:#bddec7;font-size:.79rem;line-height:1.5;margin-top:4px;overflow-wrap:anywhere}
+.auth-card{background:white;border:1px solid var(--line);border-radius:22px;padding:clamp(22px,4vw,40px);box-shadow:0 10px 40px #1e493a0d;min-width:0}
+.auth-card h2{font-size:clamp(1.65rem,3vw,2.15rem);line-height:1.15}
+.auth-card>.subtitle{margin:9px 0 20px}
+.auth-form{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.auth-form label{font-size:.84rem;font-weight:650;color:#43564f;min-width:0}
+.auth-form label>.input{margin-top:6px;font-size:16px;min-height:47px}
+.auth-submit{min-height:47px}
+.auth-options{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.auth-options .text-button{white-space:normal;min-height:38px;text-align:left}
+.auth-guest{display:grid;gap:10px;border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.auth-guest .secondary-button{min-height:44px;white-space:normal}
+.auth-loading{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.auth-loading-panel{min-height:180px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.auth-error-banner{max-width:1000px;margin:15px auto 0;padding:12px 16px;background:#fff2e6;color:#8b4d21;border-radius:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.account-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px;padding:13px 16px;background:white;border:1px solid var(--line);border-radius:14px;min-width:0}
+.account-bar>div:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.account-label{display:flex;align-items:center;gap:8px;color:#1d6c50;font-weight:750;font-size:.88rem;margin-bottom:3px}
+.account-label svg{flex:none}
+.account-email{font-size:.82rem;font-weight:650;overflow-wrap:anywhere;color:var(--ink)}
+.account-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.account-actions .text-button{min-height:44px;padding:5px 8px}
+.account-bar .secondary-button{white-space:normal;min-height:44px}
+.import-review{margin-bottom:20px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.import-review .panel-heading{margin-bottom:0}
+.import-review>.subtitle{margin:0}
+.import-review .small{overflow-wrap:anywhere}
+.import-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.import-counts div{padding:12px;border-radius:12px;background:#e7f3eb;color:#275b45;min-width:0}
+.import-counts strong,.import-counts span{display:block;overflow-wrap:anywhere}
+.import-counts strong{font-size:1.3rem;font-weight:750;line-height:1.25}
+.import-counts span{font-size:.74rem;margin-top:4px}
+@media(max-width:760px){
+  .auth-screen{grid-template-columns:minmax(0,1fr);max-width:600px;gap:16px;padding:15px}
+  .auth-intro{padding:22px;gap:12px;border-radius:16px}
+  .auth-intro .auth-brand{margin:0}
+  .auth-intro h1{font-size:clamp(1.8rem,7vw,2.45rem)}
+  .auth-intro .auth-feature{display:none}
+  .auth-card{padding:22px 18px;border-radius:16px}
+  .account-bar{margin-bottom:16px;padding:12px}
+  .account-actions{width:100%}
+  .account-actions .secondary-button{flex:1;min-width:0}
+  .account-bar.guest-bar .secondary-button{width:100%}
+}
+@media(max-width:390px){
+  .auth-screen{padding:10px}.auth-card{padding:18px 14px}.auth-intro{padding:18px}
+  .auth-options{gap:5px}.auth-options .text-button{font-size:.75rem}
+  .import-counts{grid-template-columns:minmax(0,1fr);gap:5px}
+  .import-counts div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .account-actions{gap:6px}.account-actions .text-button{width:100%;justify-content:center}
+}

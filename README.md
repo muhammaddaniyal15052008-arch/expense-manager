@@ -78,3 +78,7 @@ This is a front-end learning project, not a bank-connected or multi-user finance
 ## Author
 
 Muhammad Daniyal — a web development project exploring React state, routing, persistent browser data, and API integration.
+
+## Cloud workspace development
+
+The Supabase authentication and cloud-data feature is being prepared on a separate development branch. See [cloud setup and release checklist](docs/cloud-workspace.md). Guest storage remains separate and is imported only with explicit confirmation.
