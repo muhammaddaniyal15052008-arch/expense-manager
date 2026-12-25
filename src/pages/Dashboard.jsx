@@ -2,6 +2,7 @@ import React, { useContext, useState } from 'react'
 import { ExpenseData } from '../context/expenseData'
 import { useCurrency } from '../context/currencyData'
 import { parseExpenseAmount, sumExpenses } from '../utils/expenses'
+import CurrencyPicker from '../components/CurrencyPicker'
 
 const Dashboard = () => {
   const { addedExpense, addExpense, categories, deleteExpense: removeExpense } = useContext(ExpenseData)
@@ -13,8 +14,7 @@ const Dashboard = () => {
     loading, 
     lastUpdate,
     currencyNotice,
-    BASE_CURRENCY,
-    allCurrencies 
+    BASE_CURRENCY
   } = useCurrency()
   
   const [inputExpense, setinputExpense] = useState('')
@@ -73,17 +73,7 @@ const Dashboard = () => {
             <span className="text-blue-100 text-sm ml-2">(Base: {BASE_CURRENCY})</span>
           </div>
           <div className="flex items-center gap-3">
-            <select
-              value={selectedCurrency}
-              onChange={(e) => setSelectedCurrency(e.target.value)}
-              className="px-3 py-1.5 rounded-lg bg-white text-gray-800 text-sm font-medium border border-gray-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              {allCurrencies.map((curr) => (
-                <option key={curr} value={curr}>
-                  {curr}
-                </option>
-              ))}
-            </select>
+            <CurrencyPicker />
             {currencyNotice && !loading && (
               <button type="button" onClick={() => setSelectedCurrency(selectedCurrency)} className="text-xs text-white underline">Retry rate</button>
             )}

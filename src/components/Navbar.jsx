@@ -1,26 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useCurrency } from '../context/currencyData';
+import CurrencyPicker from './CurrencyPicker';
 
 const Navbar = () => {
   const location = useLocation();
-  const { selectedCurrency, setSelectedCurrency, displayCurrency, loading, BASE_CURRENCY, allCurrencies } = useCurrency();
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  const isActive = (path) => {
-    return location.pathname === path;
-  };
-
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+  const isActive = path => location.pathname === path;
 
   const navLinks = [
     { 
@@ -51,15 +35,6 @@ const Navbar = () => {
       ) 
     },
   ];
-
-  const getCurrencySymbol = (code) => {
-    const symbols = { 
-      PKR: '₨', USD: '$', EUR: '€', GBP: '£', INR: '₹',
-      AED: 'د.إ', SAR: '﷼', CAD: 'C$', AUD: 'A$', JPY: '¥',
-      CNY: '¥', TRY: '₺'
-    };
-    return symbols[code] || code;
-  };
 
   return (
     <nav className="bg-white shadow-md sticky top-0 z-50">
@@ -99,62 +74,7 @@ const Navbar = () => {
               </Link>
             ))}
 
-            {/* Currency Dropdown */}
-            <div className="relative ml-4" ref={dropdownRef}>
-              <button
-                onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                className="flex items-center space-x-2 px-4 py-2 rounded-lg bg-gray-50 hover:bg-gray-100 transition-all duration-200 border border-gray-200 hover:border-gray-300"
-              >
-                <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span className="font-medium text-gray-700 text-sm">
-                  {getCurrencySymbol(displayCurrency)} {displayCurrency}
-                </span>
-                <svg className={`w-4 h-4 text-gray-500 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {/* Dropdown Menu */}
-              {isDropdownOpen && (
-                <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-gray-200 overflow-hidden z-50 animate-fadeIn">
-                  <div className="px-4 py-3 bg-gray-50 border-b border-gray-200">
-                    <p className="text-xs text-gray-600 font-medium">
-                      Base: {BASE_CURRENCY}
-                    </p>
-                    {loading && (
-                      <p className="text-xs text-blue-600 mt-1">
-                        Updating rates...
-                      </p>
-                    )}
-                  </div>
-                  <div className="max-h-80 overflow-y-auto py-1">
-                    {allCurrencies?.map((currency) => (
-                      <button
-                        key={currency}
-                        onClick={() => {
-                          setSelectedCurrency(currency);
-                          setIsDropdownOpen(false);
-                        }}
-                        className={`
-                          w-full flex items-center justify-between px-4 py-2.5 
-                          hover:bg-gray-50 transition-colors duration-150
-                          ${selectedCurrency === currency ? 'bg-blue-50' : ''}
-                        `}
-                      >
-                        <span className="text-sm font-medium text-gray-700">{currency}</span>
-                        {selectedCurrency === currency && (
-                          <svg className="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                          </svg>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+            <div className="ml-4"><CurrencyPicker label="Navbar currency" /></div>
           </div>
 
           {/* Mobile Menu Button */}
@@ -196,47 +116,14 @@ const Navbar = () => {
               </Link>
             ))}
             
-            {/* Mobile Currency */}
-            <div className="pt-4 mt-2 border-t border-gray-200">
-              <p className="text-xs font-medium text-gray-500 px-4 pb-2">Display Currency</p>
-              <div className="grid grid-cols-2 gap-2 px-4">
-                {allCurrencies?.slice(0, 8).map((currency) => (
-                  <button
-                    key={currency}
-                    onClick={() => setSelectedCurrency(currency)}
-                    className={`
-                      px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200
-                      ${selectedCurrency === currency 
-                        ? 'bg-blue-600 text-white shadow-sm' 
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }
-                    `}
-                  >
-                    {currency}
-                  </button>
-                ))}
-              </div>
+            <div className="flex items-center justify-between gap-3 border-t border-gray-200 mt-2 pt-3 px-4">
+              <span className="text-sm font-medium text-gray-500">Display currency</span>
+              <CurrencyPicker label="Mobile navigation currency" />
             </div>
           </div>
         </div>
       </div>
 
-      {/* Animation Keyframes - Add to your global CSS or tailwind config */}
-      <style>{`
-        @keyframes fadeIn {
-          from {
-            opacity: 0;
-            transform: translateY(-10px);
-          }
-          to {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-        .animate-fadeIn {
-          animation: fadeIn 0.2s ease-out;
-        }
-      `}</style>
     </nav>
   );
 };
