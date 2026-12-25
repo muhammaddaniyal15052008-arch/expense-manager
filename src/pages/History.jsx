@@ -7,8 +7,9 @@ import {PageHeader,TransactionList,ExpenseForm} from '../components/ExpenseUI'
 import {useMoney} from '../context/useMoney'
 import CategoryPicker from '../components/CategoryPicker'
 import Icon from '../components/Icon'
+import BackupExport from '../components/BackupExport'
 export default function History(){
-  const {addedExpense,categories,deleteExpense}=useContext(ExpenseData), {money}=useMoney()
+  const {addedExpense,categories,deleteExpense,cloud}=useContext(ExpenseData), {money}=useMoney()
   const [search,setSearch]=useState(''),[category,setCategory]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[editing,setEditing]=useState(null),[remove,setRemove]=useState(null),[exportError,setExportError]=useState(''),[deleteError,setDeleteError]=useState(''),[deleting,setDeleting]=useState(false)
   const confirmDelete=async()=>{if(!remove||deleting)return;setDeleting(true);setDeleteError('');try{await deleteExpense(remove.id,remove.version);if(editing?.id===remove.id)setEditing(null);setRemove(null)}catch(err){setDeleteError(err?.message||'Expense could not be deleted.')}finally{setDeleting(false)}}
   const invalidRange=from&&to&&from>to
@@ -27,7 +28,7 @@ export default function History(){
     {remove&&<div className="notice warning confirm-notice" role="alert"><span>Delete “{remove.detail||remove.category}” ({money(remove.inputExpense)})? This cannot be undone.</span><button type="button" className="danger-button" disabled={deleting} onClick={confirmDelete}>{deleting?'Deleting…':'Delete expense'}</button><button type="button" className="text-button" disabled={deleting} onClick={()=>{setRemove(null);setDeleteError('')}}>Cancel</button></div>}
     {deleteError&&<p className="notice warning" role="alert">{deleteError}</p>}
     <section className="panel history-panel">
-      <div className="panel-heading"><div><p className="eyebrow">FILTERED OVERVIEW</p><h2>{records.length} transaction{records.length===1?'':'s'}</h2><p className="muted small">Total: <strong className="dark-text">{money(sumExpenses(records))}</strong></p></div><button className="secondary-button" type="button" disabled={!records.length} onClick={exportCsv}><Icon name="download" size={17}/> Export CSV</button></div>
+      <div className="panel-heading"><div><p className="eyebrow">FILTERED OVERVIEW</p><h2>{records.length} transaction{records.length===1?'':'s'}</h2><p className="muted small">Total: <strong className="dark-text">{money(sumExpenses(records))}</strong></p></div><div className="backup-actions"><button className="secondary-button" type="button" disabled={!records.length} onClick={exportCsv}><Icon name="download" size={17}/> Export CSV</button>{!cloud&&<BackupExport/>}</div></div>
       <div className="filters">
         <label className="search-field filter-search"><Icon name="search" size={18}/><input type="search" aria-label="Search transactions" placeholder="Search notes or categories" value={search} onChange={e=>setSearch(e.target.value)}/></label>
         <CategoryPicker label="Filter category" categories={categories} value={category} onChange={setCategory} allowAll/>

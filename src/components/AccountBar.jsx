@@ -2,18 +2,30 @@ import {useContext,useState} from 'react'
 import {useAccount} from '../context/accountData'
 import {ExpenseData} from '../context/expenseData'
 import {previewGuestImport} from '../lib/guestImport'
+import {parseWorkspaceBackup,backupAsStorage,MAX_BACKUP_BYTES} from '../utils/workspaceBackup'
 import {useMoney} from '../context/useMoney'
 import Icon from './Icon'
 
 function GuestImportReview({onClose}){
   const {workspace,importEntries,syncing}=useContext(ExpenseData)
   const {pkr}=useMoney()
-  const [plan,setPlan]=useState(null),[reviewing,setReviewing]=useState(false),[working,setWorking]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[result,setResult]=useState(null)
-  const review=async()=>{
-    setReviewing(true);setError('');setPlan(null);setResult(null)
-    try{setPlan(await previewGuestImport(window.localStorage,workspace))}
-    catch(err){setError(err.message||'Local guest data could not be reviewed.')}
+  const [plan,setPlan]=useState(null),[reviewing,setReviewing]=useState(false),[working,setWorking]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[result,setResult]=useState(null),[backup,setBackup]=useState(null)
+  const review=async(selected=null)=>{
+    setReviewing(true);setError('');setPlan(null);setResult(null);setBackup(selected)
+    try{setPlan(await previewGuestImport(selected?backupAsStorage(selected):window.localStorage,workspace))}
+    catch(err){setError(err.message||'Guest data could not be reviewed.')}
     finally{setReviewing(false)}
+  }
+  const selectFile=async(e)=>{
+    const file=e.target.files?.[0]
+    e.target.value=''
+    if(!file||reviewing||working||syncing)return
+    setReviewing(true);setPlan(null);setResult(null);setError('');setBackup(null)
+    try{
+      if(file.size>MAX_BACKUP_BYTES)throw new Error('Backup file is too large.')
+      const selected=parseWorkspaceBackup(await file.text())
+      await review(selected)
+    }catch(err){setError(err?.message||'Backup file could not be reviewed.');setReviewing(false)}
   }
   const confirm=async()=>{
     if(!plan?.entries.length||working||syncing)return
@@ -26,8 +38,9 @@ function GuestImportReview({onClose}){
   }
   return <section className="panel import-review" aria-label="Review guest import">
     <div className="panel-heading"><div><p className="eyebrow">OPTIONAL MIGRATION</p><h2>Import local guest data</h2></div><button className="icon-button" type="button" aria-label="Close import review" onClick={onClose} disabled={working}><Icon name="close" size={18}/></button></div>
-    <p className="subtitle">Review what is stored on this browser before uploading it to your signed-in account. Your existing cloud data will not be overwritten and original guest data stays here.</p>
-    {!plan&&!result&&<button className="secondary-button" type="button" disabled={reviewing||working||syncing} onClick={review}>{reviewing?'Reviewing…':'Review this browser’s data'}</button>}
+    <p className="subtitle">Review this browser’s local data or choose a full backup file from another browser or the old site. Nothing is uploaded until you confirm. Existing cloud records will not be overwritten; originals and the backup file remain unchanged.</p>
+    {!plan&&!result&&<div className="backup-import-actions"><button className="secondary-button" type="button" disabled={reviewing||working||syncing} onClick={()=>review(null)}>{reviewing?'Reviewing…':'Review this browser’s data'}</button><label className="backup-file-label">Choose backup file<input type="file" aria-label="Choose backup file" accept=".json,application/json" disabled={reviewing||working||syncing} onChange={selectFile}/></label></div>}
+    {backup&&<p className="small muted">Backup: {backup.expenses.length} expense records · {pkr(backup.totalCents/100)} total · Source: {backup.sourceOrigin}</p>}
     {error&&<p className="error-text" role="alert">{error}</p>}
     {plan&&<>
       <div className="import-counts"><div><strong>{plan.counts.expenses}</strong><span>New expenses</span></div><div><strong>{plan.counts.categories}</strong><span>Custom categories</span></div><div><strong>{plan.counts.budgets}</strong><span>New budgets</span></div></div>
@@ -37,12 +50,12 @@ function GuestImportReview({onClose}){
       {plan.counts.previouslyImported>0&&<p className="small">Already processed: {plan.counts.previouslyImported} (will not be copied again).</p>}
       {plan.counts.conflicts>0&&<p className="small">Existing cloud categories/budgets: {plan.counts.conflicts} (will not be overwritten).</p>}
       {plan.counts.invalid>0&&<p className="small">Unsupported local entries: {plan.counts.invalid} (not imported; local originals remain).</p>}
-      <div className="form-actions"><button className="primary-button" type="button" disabled={!plan.entries.length||working||syncing} onClick={confirm}>{working?'Importing…':'Confirm and import'}</button><button className="secondary-button" type="button" onClick={()=>setPlan(null)} disabled={working}>Cancel</button></div>
+      <div className="form-actions"><button className="primary-button" type="button" disabled={!plan.entries.length||working||syncing} onClick={confirm}>{working?'Importing…':'Confirm and import'}</button><button className="secondary-button" type="button" onClick={()=>{setPlan(null);setBackup(null)}} disabled={working}>Cancel</button></div>
       {!plan.entries.length&&<p className="muted small">No new supported guest data is available to import.</p>}
     </>}
     {working&&<p role="status" className="muted small">{progress||'Importing a batch…'}</p>}
-    {result&&<div className="notice" role="status">Imported {result.expenses} expenses, {result.categories} categories and {result.budgets} budgets. Skipped {result.skipped} previous or conflicting entries. Your original guest data is unchanged.</div>}
-    {result&&<button className="text-button" type="button" onClick={review} disabled={syncing}>Review again</button>}
+    {result&&<div className="notice" role="status">Imported {result.expenses} expenses, {result.categories} categories and {result.budgets} budgets. Skipped {result.skipped} previous or conflicting entries. Your original guest data and selected backup are unchanged.</div>}
+    {result&&<button className="text-button" type="button" onClick={()=>review(backup)} disabled={syncing}>Review again</button>}
   </section>
 }
 export default function AccountBar(){
