@@ -111,9 +111,9 @@ export default function CurrencyPicker({ label = 'Display currency', className =
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => { setQuery(''); setOpen(!open) }}
-        className={'inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-blue-300 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 ' + className}
+        className={'inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ' + className}
       >
-        <svg aria-hidden="true" className="h-4 w-4 text-blue-600" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
+        <svg aria-hidden="true" className="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4" />
         </svg>
         <span>{selectedCurrency}</span>
@@ -139,7 +139,7 @@ export default function CurrencyPicker({ label = 'Display currency', className =
               </button>
             </div>
             <p className="mb-3 text-xs text-slate-500">Base: {BASE_CURRENCY} · {loading ? 'Updating rates…' : 'Displaying ' + displayCurrency}</p>
-            <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500">
+            <label className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 focus-within:border-emerald-500 focus-within:ring-1 focus-within:ring-emerald-500">
               <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path strokeLinecap="round" d="m16 16 4 4" /></svg>
               <input ref={searchRef} type="search" aria-label="Search currencies" placeholder="Search by code or name" value={query} onChange={event => setQuery(event.target.value)} className="min-w-0 flex-1 bg-transparent py-2.5 text-[16px] text-slate-700 outline-none placeholder:text-slate-400 sm:text-sm" />
             </label>
@@ -153,11 +153,11 @@ export default function CurrencyPicker({ label = 'Display currency', className =
                 data-currency-option
                 aria-pressed={selectedCurrency === code}
                 onClick={() => choose(code)}
-                className={'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-blue-500 ' + (selectedCurrency === code ? 'bg-blue-50 text-blue-700' : 'hover:bg-slate-50 text-slate-700')}
+                className={'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-emerald-500 ' + (selectedCurrency === code ? 'bg-emerald-50 text-emerald-700' : 'hover:bg-slate-50 text-slate-700')}
               >
-                <span className={'flex h-9 w-11 shrink-0 items-center justify-center rounded-md text-xs font-bold ' + (selectedCurrency === code ? 'bg-blue-100' : 'bg-slate-100 text-slate-500')}>{code}</span>
+                <span className={'flex h-9 w-11 shrink-0 items-center justify-center rounded-md text-xs font-bold ' + (selectedCurrency === code ? 'bg-emerald-100' : 'bg-slate-100 text-slate-500')}>{code}</span>
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">{currencyNames.of(code) || code}</span>
-                {selectedCurrency === code && <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-blue-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" /></svg>}
+                {selectedCurrency === code && <svg aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="m5 13 4 4L19 7" /></svg>}
               </button>
             ))}
           </div>
