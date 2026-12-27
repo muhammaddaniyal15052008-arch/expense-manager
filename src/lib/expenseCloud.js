@@ -12,7 +12,7 @@ export function toCloudExpense(expense){
 }
 export function fromCloudExpense(row){
   const date=dateFromInput(row.spent_on)
-  return {id:row.id,inputExpense:Number(row.amount_cents)/100,category:row.category,detail:row.note,createdAt:date?.toISOString(),date:date?.toLocaleDateString()||row.spent_on,version:row.version}
+  return {id:row.id,inputExpense:Number(row.amount_cents)/100,category:row.category,detail:row.note,createdAt:date?.toISOString(),date:date?.toLocaleDateString()||row.spent_on,spent_on:row.spent_on,version:row.version}
 }
 export const emptyCloudWorkspace=Object.freeze({expenses:[],customCategories:[],budgets:{},budgetVersions:{},receipts:[]})
 export async function allOwnedRows(client,table,userId,columns,order){

@@ -24,7 +24,9 @@ export function ExpenseForm({expense=null,onDone}){
     if(value===null){setError('Enter a positive amount with up to two decimal places.');return}
     if(!parsed||date>localDate()){setError('Choose a valid expense date up to today.');return}
     if(!category){setError('Choose a category.');return}
-    const dateValue=expense&&date===dateKey(expense)?{createdAt:expense.createdAt,date:expense.date}:{createdAt:parsed.toISOString(),date:parsed.toLocaleDateString()}
+    const dateValue=expense&&date===dateKey(expense)
+      ?{createdAt:expense.createdAt,date:expense.date,...(Object.hasOwn(expense,'spent_on')?{spent_on:expense.spent_on}:{})}
+      :{createdAt:parsed.toISOString(),date:parsed.toLocaleDateString(),spent_on:date}
     const item={inputExpense:value,category,detail:detail.trim(),...dateValue}
     setPending(true);setError('');setSuccess('')
     try{

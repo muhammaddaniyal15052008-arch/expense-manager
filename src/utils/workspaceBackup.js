@@ -72,7 +72,7 @@ export function backupAsStorage(backup){
   const values={
     expenses:JSON.stringify(checked.expenses.map(e=>{
       const when=dateFromInput(e.spent_on)
-      return {id:e.id,inputExpense:e.amount_cents/100,category:e.category,detail:e.note,createdAt:when.toISOString(),date:when.toLocaleDateString()}
+      return {id:e.id,inputExpense:e.amount_cents/100,category:e.category,detail:e.note,createdAt:when.toISOString(),date:when.toLocaleDateString(),spent_on:e.spent_on}
     })),
     'expenseTracker.settings.v1':JSON.stringify({customCategories:checked.categories,budgets:Object.fromEntries(Object.entries(checked.budgets).map(([m,c])=>[m,c/100]))})
   }
