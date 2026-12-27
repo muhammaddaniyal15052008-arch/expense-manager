@@ -10,6 +10,22 @@ export function sumExpenses(expenses) {
   return expenses.reduce((total, expense) => total + Math.round(expense.inputExpense * 100), 0) / 100
 }
 
+// Date-only values are civil calendar days, independent of a device's time zone.
+export function isCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split('-').map(Number)
+  if (year < 1900 || year > 9999) return false
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+}
+
+export function expenseCalendarDay(expense) {
+  // Do not guess a different day for an invalid explicit date; it needs review.
+  if (Object.hasOwn(expense, 'spent_on')) return isCalendarDate(expense.spent_on) ? expense.spent_on : ''
+  const date = expenseDate(expense)
+  return date ? [String(date.getFullYear()).padStart(4, '0'), String(date.getMonth()+1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-') : ''
+}
+
 export function expenseDate(expense) {
   if (expense.createdAt) {
     const date = new Date(expense.createdAt)
@@ -27,9 +43,10 @@ export function expenseDate(expense) {
 export function filterExpensesByPeriod(expenses, period, now = new Date()) {
   if (period === 'all') return expenses
   return expenses.filter(expense => {
-    const date = expenseDate(expense)
-    return date && date.getFullYear() === now.getFullYear() &&
-      (period === 'yearly' || date.getMonth() === now.getMonth())
+    const day = expenseCalendarDay(expense)
+    const year = String(now.getFullYear()), month = String(now.getMonth()+1).padStart(2, '0')
+    return day && day.slice(0,4) === year &&
+      (period === 'yearly' || day.slice(5,7) === month)
   })
 }
 

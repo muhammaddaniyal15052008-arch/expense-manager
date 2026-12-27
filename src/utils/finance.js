@@ -1,4 +1,4 @@
-import { expenseDate, parseExpenseAmount, sumExpenses } from './expenses.js'
+import { expenseDate, expenseCalendarDay, isCalendarDate, parseExpenseAmount, sumExpenses } from './expenses.js'
 
 export const DEFAULT_CATEGORIES = ['Food', 'Transport', 'Shopping', 'Bills', 'Education', 'Savings', 'Health', 'Entertainment', 'Other']
 const SETTINGS_KEY = 'expenseTracker.settings.v1'
@@ -25,15 +25,22 @@ export const localDate = (date = new Date()) => {
 }
 export const monthKey = (date = new Date()) => localDate(date).slice(0, 7)
 export function dateFromInput(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+    if (!isCalendarDate(value)) return null
   const [y, m, d] = value.split('-').map(Number)
-  if (y < 1900 || y > 9999) return null
   const result = new Date(y, m - 1, d, 12, 0, 0)
-  return localDate(result) === value ? result : null
+  // A historical date may not exist in a specific local zone; the chosen
+  // date-only value still exists and is the canonical spending day.
+  return localDate(result) === value ? result : new Date(Date.UTC(y,m-1,d,12))
 }
-export const dateKey = expense => expenseDate(expense) ? localDate(expenseDate(expense)) : ''
-export const dateLabel = expense => expenseDate(expense)?.toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }) || expense.date || 'Unknown date'
-export const newestFirst = records => [...records].reverse().sort((a, b) => (expenseDate(b)?.getTime() ?? 0) - (expenseDate(a)?.getTime() ?? 0))
+export const dateKey = expenseCalendarDay
+export const dateLabel = expense => {
+  if (Object.hasOwn(expense, 'spent_on')) {
+    const day = dateKey(expense)
+    return day ? new Date(day+'T12:00:00Z').toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}) : 'Review date'
+  }
+  return expenseDate(expense)?.toLocaleDateString('en-GB', {day:'numeric',month:'short',year:'numeric'}) || expense.date || 'Unknown date'
+}
+export const newestFirst = records => [...records].reverse().sort((a, b) => dateKey(b).localeCompare(dateKey(a)) || (expenseDate(b)?.getTime() ?? 0) - (expenseDate(a)?.getTime() ?? 0))
 export function recordsInMonth(expenses, month) {
   return expenses.filter(expense => dateKey(expense).slice(0, 7) === month)
 }
