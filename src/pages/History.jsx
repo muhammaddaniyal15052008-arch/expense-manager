@@ -1,4 +1,4 @@
-import {useContext,useState} from 'react'
+import {useContext,useRef,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {ExpenseData} from '../context/expenseData'
 import {sumExpenses} from '../utils/expenses'
@@ -11,6 +11,8 @@ import BackupExport from '../components/BackupExport'
 export default function History(){
   const {addedExpense,categories,deleteExpense}=useContext(ExpenseData), {money}=useMoney()
   const [search,setSearch]=useState(''),[category,setCategory]=useState(''),[from,setFrom]=useState(''),[to,setTo]=useState(''),[editing,setEditing]=useState(null),[remove,setRemove]=useState(null),[exportError,setExportError]=useState('')
+  const [deleteError,setDeleteError]=useState(''),[deleting,setDeleting]=useState(false),pending=useRef(false)
+  const confirmDelete=async()=>{if(pending.current)return;pending.current=true;setDeleting(true);try{const result=await deleteExpense(remove);if(result.error){setDeleteError(result.error);return}if(editing?.id===remove.id)setEditing(null);setRemove(null);setDeleteError('')}finally{pending.current=false;setDeleting(false)}}
   const invalidRange=from&&to&&from>to
   const records=invalidRange?[]:filterRecords(addedExpense,{category,search,from,to})
   const reset=()=>{setSearch('');setCategory('');setFrom('');setTo('')}
@@ -24,7 +26,7 @@ export default function History(){
   return <>
     <PageHeader eyebrow="YOUR RECORDS" title="Transactions" subtitle="Search, filter, edit and export your spending."><Link to="/" className="primary-button"><Icon name="plus" size={18}/> New expense</Link></PageHeader>
     {editing&&<section className="panel edit-panel"><div className="panel-heading"><div><p className="eyebrow">EDIT TRANSACTION</p><h2>Update expense</h2></div><button className="icon-button" aria-label="Close editor" type="button" onClick={()=>setEditing(null)}><Icon name="close"/></button></div><ExpenseForm key={editing.id} expense={editing} onDone={()=>setEditing(null)}/></section>}
-    {remove&&<div className="notice warning confirm-notice" role="alert"><span>Delete “{remove.detail||remove.category}” ({money(remove.inputExpense)})? This cannot be undone.</span><button type="button" className="danger-button" onClick={()=>{deleteExpense(remove.id);if(editing?.id===remove.id)setEditing(null);setRemove(null)}}>Delete expense</button><button type="button" className="text-button" onClick={()=>setRemove(null)}>Cancel</button></div>}
+    {remove&&<div className="notice warning confirm-notice" role="alert"><span>Delete “{remove.detail||remove.category}” ({money(remove.inputExpense)})? This cannot be undone.</span><button type="button" className="danger-button" disabled={deleting} onClick={confirmDelete}>Delete expense</button><button type="button" className="text-button" disabled={deleting} onClick={()=>{setRemove(null);setDeleteError('')}}>Cancel</button>{deleteError&&<p className="error-text">{deleteError}</p>}</div>}
     <section className="panel history-panel">
       <div className="panel-heading"><div><p className="eyebrow">FILTERED OVERVIEW</p><h2>{records.length} transaction{records.length===1?'':'s'}</h2><p className="muted small">Total: <strong className="dark-text">{money(sumExpenses(records))}</strong></p></div><div className="backup-actions"><button className="secondary-button" type="button" disabled={!records.length} onClick={exportCsv}><Icon name="download" size={17}/> Export CSV</button><BackupExport/></div></div>
       <div className="filters">
@@ -37,7 +39,7 @@ export default function History(){
       {invalidRange&&<p className="error-text" role="alert">The start date must be before or equal to the end date.</p>}
       {exportError&&<p className="error-text" role="alert">{exportError}</p>}
       <div className="table-header"><span>Expense</span><span>Amount</span><span>Actions</span></div>
-      <TransactionList records={records} onEdit={setEditing} onDelete={setRemove} empty={addedExpense.length?'No transactions match the current filters.':'Add your first expense from Overview.'}/>
+      <TransactionList records={records} onEdit={setEditing} onDelete={row=>{setDeleteError('');setRemove(row)}} empty={addedExpense.length?'No transactions match the current filters.':'Add your first expense from Overview.'}/>
     </section>
   </>
 }

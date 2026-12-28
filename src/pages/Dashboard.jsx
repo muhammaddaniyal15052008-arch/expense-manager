@@ -1,4 +1,4 @@
-import {useContext,useState} from 'react'
+import {useContext,useRef,useState} from 'react'
 import {Link} from 'react-router-dom'
 import {ExpenseData} from '../context/expenseData'
 import {sumExpenses} from '../utils/expenses'
@@ -11,11 +11,14 @@ function BudgetCard({month,spent}){
   const {budgets,setBudget,removeBudget}=useContext(ExpenseData), {pkr}=useMoney()
   const budget=budgets[month], remaining=budget-spent
   const [editing,setEditing]=useState(false),[value,setValue]=useState(''),[error,setError]=useState('')
-  const save=e=>{e.preventDefault();if(!setBudget(month,value)){setError('Enter a valid positive PKR budget.');return}setEditing(false);setError('')}
+  const [expected,setExpected]=useState(undefined),[saving,setSaving]=useState(false),pending=useRef(false)
+  const save=async e=>{e.preventDefault();if(pending.current)return;pending.current=true;setSaving(true);try {const result=await setBudget(month,value,expected);if(result.error){setError(result.error);return}setEditing(false);setError('')}finally{pending.current=false;setSaving(false)}}
+  const remove=async()=>{if(pending.current||!window.confirm('Remove this month’s budget? Your expenses will not be affected.'))return;pending.current=true;setSaving(true);try{const result=await removeBudget(month,budget);setError(result.error||'')}finally{pending.current=false;setSaving(false)}}
   return <section className="panel budget-panel">
     <div className="panel-heading"><div><p className="eyebrow">SPENDING LIMIT</p><h2>Monthly budget</h2></div><span className="soft-icon"><Icon name="target"/></span></div>
     {budget?<><div className="budget-head"><div><span className="muted small">Spent</span><strong>{pkr(spent)}</strong></div><div className="right"><span className="muted small">Budget</span><strong>{pkr(budget)}</strong></div></div><div className="progress-track budget-progress"><div className={'progress-fill '+(remaining<0?'over-budget':'fill-0')} style={{width:Math.min(100,Math.max(0,spent/budget*100))+'%'}}/></div><p className={remaining<0?'error-text':'success-text'}>{pkr(Math.abs(remaining))} {remaining<0?'over budget':'left to spend'}</p></>:<p className="subtitle budget-copy">Set a monthly limit and track how much you have left.</p>}
-    {editing?<form onSubmit={save} className="budget-form"><label className="field-label">Budget amount (PKR)<input aria-label="Monthly budget amount" className="input" inputMode="decimal" placeholder="e.g. 15000" value={value} onChange={e=>setValue(e.target.value)}/></label>{error&&<p className="error-text" role="alert">{error}</p>}<div className="form-actions"><button className="primary-button" type="submit">Save budget</button><button className="secondary-button" type="button" onClick={()=>setEditing(false)}>Cancel</button></div></form>:<div className="budget-actions"><button type="button" className="secondary-button" onClick={()=>{setValue(budget?String(budget):'');setError('');setEditing(true)}}><Icon name={budget?'edit':'plus'} size={16}/>{budget?'Edit budget':'Set budget'}</button>{budget&&<button type="button" className="text-button danger" onClick={()=>{if(window.confirm('Remove this month’s budget? Your expenses will not be affected.'))removeBudget(month)}}>Remove</button>}</div>}
+    {editing?<form onSubmit={save} className="budget-form"><label className="field-label">Budget amount (PKR)<input aria-label="Monthly budget amount" disabled={saving} className="input" inputMode="decimal" placeholder="e.g. 15000" value={value} onChange={e=>setValue(e.target.value)}/></label>{error&&<p className="error-text" role="alert">{error}</p>}<div className="form-actions"><button className="primary-button" type="submit" disabled={saving}>Save budget</button><button className="secondary-button" type="button" disabled={saving} onClick={()=>setEditing(false)}>Cancel</button></div></form>:<div className="budget-actions"><button type="button" className="secondary-button" onClick={()=>{setValue(budget?String(budget):'');setExpected(budget);setError('');setEditing(true)}}><Icon name={budget?'edit':'plus'} size={16}/>{budget?'Edit budget':'Set budget'}</button>{budget&&<button type="button" className="text-button danger" disabled={saving} onClick={remove}>Remove</button>}</div>}
+  {!editing&&error&&<p role="alert" className="error-text">{error}</p>}
   </section>
 }
 export default function Dashboard(){
