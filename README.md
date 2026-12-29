@@ -11,7 +11,7 @@ A responsive personal expense tracker built with React. Record spending in Pakis
 - View today's and monthly spending, set a month-specific budget, and track remaining spending.
 - Search and filter transactions by category, text and date; edit or delete individual entries.
 - Export the filtered transaction list as a CSV in original PKR amounts.
-- Download a full, private JSON backup of all saved local expenses, custom categories and budgets from Transactions. This is independent of filters; use it for moving between browser storage origins.
+- Download a full, private JSON backup of all saved local expenses, custom categories and budgets from Transactions. This is independent of filters. Guest mode exports backups, but does not restore JSON or sync between URLs, browsers or devices; use the same URL and browser profile to view existing local records.
 - Explore spending for a selected month, current year or all time, with category breakdowns and transaction statistics.
 - Choose a display currency using ExchangeRate-API when available; amounts always remain stored in PKR.
 - Expenses, custom categories and budgets stay in browser-local storage. No account or bank connection is required.
