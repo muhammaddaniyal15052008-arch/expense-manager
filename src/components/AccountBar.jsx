@@ -7,20 +7,25 @@ import {useMoney} from '../context/useMoney'
 import Icon from './Icon'
 
 function GuestImportReview({onClose}){
-  const {workspace,importEntries,syncing}=useContext(ExpenseData)
+  const {workspace,importEntries,syncing,refresh}=useContext(ExpenseData)
   const {pkr}=useMoney()
-  const [plan,setPlan]=useState(null),[reviewing,setReviewing]=useState(false),[working,setWorking]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[result,setResult]=useState(null),[backup,setBackup]=useState(null)
-  const review=async(selected=null)=>{
+  const [plan,setPlan]=useState(null),[reviewing,setReviewing]=useState(false),[working,setWorking]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState(''),[result,setResult]=useState(null),[backup,setBackup]=useState(null),[interrupted,setInterrupted]=useState(false)
+  const review=async(selected=null,requireFresh=interrupted)=>{
     setReviewing(true);setError('');setPlan(null);setResult(null);setBackup(selected)
-    try{setPlan(await previewGuestImport(selected?backupAsStorage(selected):window.localStorage,workspace))}
-    catch(err){setError(err.message||'Guest data could not be reviewed.')}
+    try{
+      const current=requireFresh?await refresh():workspace
+      if(!current)throw new Error('Cloud refresh could not be confirmed. Reconnect and review again before retrying; nothing has been re-imported.')
+      setPlan(await previewGuestImport(selected?backupAsStorage(selected):window.localStorage,current))
+      setInterrupted(false);setProgress('')
+    }
+    catch(err){if(requireFresh)setInterrupted(true);setError(err.message||'Guest data could not be reviewed.')}
     finally{setReviewing(false)}
   }
   const selectFile=async(e)=>{
     const file=e.target.files?.[0]
     e.target.value=''
     if(!file||reviewing||working||syncing)return
-    setReviewing(true);setPlan(null);setResult(null);setError('');setBackup(null)
+    setReviewing(true);setPlan(null);setResult(null);setError('');if(!interrupted)setBackup(null)
     try{
       if(file.size>MAX_BACKUP_BYTES)throw new Error('Backup file is too large.')
       const selected=parseWorkspaceBackup(await file.text())
@@ -33,13 +38,17 @@ function GuestImportReview({onClose}){
     try{
       const summary=await importEntries(plan.entries,(done,total)=>setProgress('Processed '+done+' of '+total+' items…'))
       setResult(summary);setPlan(null)
-    }catch{setError('The import may be partially complete. Refresh and review again before retrying. Existing cloud records and original guest data are retained.');setPlan(null)}
+    }catch{setError('The import may be partially complete. Refresh and review the same source before retrying. Existing cloud records and original guest data are retained.');setPlan(null);setInterrupted(true)}
     finally{setWorking(false)}
   }
   return <section className="panel import-review" aria-label="Review guest import">
     <div className="panel-heading"><div><p className="eyebrow">OPTIONAL MIGRATION</p><h2>Import local guest data</h2></div><button className="icon-button" type="button" aria-label="Close import review" onClick={onClose} disabled={working}><Icon name="close" size={18}/></button></div>
-    <p className="subtitle">Review this browser’s local data or choose a full backup file from another browser or the old site. Nothing is uploaded until you confirm. Existing cloud records will not be overwritten; originals and the backup file remain unchanged.</p>
-    {!plan&&!result&&<div className="backup-import-actions"><button className="secondary-button" type="button" disabled={reviewing||working||syncing} onClick={()=>review(null)}>{reviewing?'Reviewing…':'Review this browser’s data'}</button><label className="backup-file-label">Choose backup file<input type="file" aria-label="Choose backup file" accept=".json,application/json" disabled={reviewing||working||syncing} onChange={selectFile}/></label></div>}
+    <p className="subtitle">Review this browser’s local data or choose a full backup file from another browser or the old site. Nothing is uploaded until you confirm. Large backups are copied in batches. Existing cloud records will not be overwritten; originals and the backup file remain unchanged.</p>
+    {interrupted&&!working&&<div className="notice warning">
+      <p>{progress?progress.replace('Processed ','Last acknowledged: ').replace(' items…',' items.'): 'No batch completion was confirmed yet.'} A later batch may also have completed.</p>
+      <button className="secondary-button" type="button" disabled={reviewing||syncing} onClick={()=>review(backup,true)}>{reviewing?'Refreshing…':backup?'Refresh and review this backup':'Refresh and review this browser’s data'}</button>
+    </div>}
+    {!plan&&!result&&<div className="backup-import-actions">{(!interrupted||backup)&&<button className="secondary-button" type="button" disabled={reviewing||working||syncing} onClick={()=>review(null)}>{reviewing?'Reviewing…':interrupted?'Review this browser instead':'Review this browser’s data'}</button>}<label className="backup-file-label">Choose backup file<input type="file" aria-label="Choose backup file" accept=".json,application/json" disabled={reviewing||working||syncing} onChange={selectFile}/></label></div>}
     {backup&&<p className="small muted">Backup: {backup.expenses.length} expense records · {pkr(backup.totalCents/100)} total · Source: {backup.sourceOrigin}</p>}
     {error&&<p className="error-text" role="alert">{error}</p>}
     {plan&&<>
@@ -55,7 +64,7 @@ function GuestImportReview({onClose}){
     </>}
     {working&&<p role="status" className="muted small">{progress||'Importing a batch…'}</p>}
     {result&&<div className="notice" role="status">Imported {result.expenses} expenses, {result.categories} categories and {result.budgets} budgets. Skipped {result.skipped} previous or conflicting entries. Your original guest data and selected backup are unchanged.</div>}
-    {result&&<button className="text-button" type="button" onClick={()=>review(backup)} disabled={syncing}>Review again</button>}
+    {result&&<button className="text-button" type="button" onClick={()=>review(backup,true)} disabled={syncing}>Review again</button>}
   </section>
 }
 export default function AccountBar(){

@@ -16,7 +16,7 @@ export default function CloudExpenseContext({userId,children}){
     try{
       const data=await fetchCloudWorkspace(supabase,userId)
       if(alive.current){setWorkspace(data);setReady(true)}
-      return true
+      return data
     }catch{
       if(alive.current)setSyncError('Cloud data could not be loaded. Check your connection and retry. Guest data remains separate.')
       return false

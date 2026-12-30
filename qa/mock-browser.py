@@ -20,7 +20,7 @@ def token_user(headers):
     except: return None
 db={u:{'expense_records':[], 'expense_categories':[], 'expense_budgets':[], 'expense_import_receipts':[]} for u in [A,B]}
 calls=[]
-def setup(ctx):
+def setup(ctx, failure=None):
     def route(r):
         req=r.request
         url=urlparse(req.url); path=url.path; method=req.method
@@ -42,6 +42,7 @@ def setup(ctx):
             return out(profile(uid)) if uid in db else out({'message':'unauthorized'},401)
         if not uid or uid not in db:return out({'message':'unauthorized'},401)
         if path=='/rest/v1/rpc/import_expense_guest_batch':
+            if failure and failure('before',req):return out({'message':'synthetic batch failure'},503)
             counts={'expenses':0,'categories':0,'budgets':0,'skipped':0}
             for e in payload['p_entries']:
                 if any(k['kind']==e['kind'] and k['source_key']==e['source_key'] for k in db[uid]['expense_import_receipts']):
@@ -56,6 +57,7 @@ def setup(ctx):
                 else:
                     db[uid]['expense_budgets'].append({'month':e['month'],'amount_cents':e['amount_cents'],'version':1,'user_id':uid})
                     counts['budgets']+=1
+            if failure and failure('after',req):return r.abort('connectionreset')
             return out(counts)
         table=path.rsplit('/',1)[-1]
         if table not in db[uid]:return out({'message':'not found'},404)
@@ -68,7 +70,9 @@ def setup(ctx):
             return True
         found=[x for x in rows if matches(x)]
         single='application/vnd.pgrst.object' in req.headers.get('accept','')
-        if method=='GET':return out((found[0] if found else None) if single else found)
+        if method=='GET':
+            if failure and failure('refresh',req):return out({'message':'synthetic refresh failure'},503)
+            return out((found[0] if found else None) if single else found)
         if method=='POST':
             if isinstance(payload,list): incoming=payload
             else: incoming=[payload]

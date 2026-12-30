@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useCurrency } from '../context/currencyData'
 import { anchorPanel } from '../utils/anchoredPanel'
+import { attachPickerFocus, movePickerOptions } from '../utils/pickerFocus'
 
 const currencyNames = new Intl.DisplayNames(['en'], { type: 'currency' })
 
@@ -9,6 +10,8 @@ export default function CurrencyPicker({ label = 'Display currency', className =
   const { selectedCurrency, setSelectedCurrency, displayCurrency, loading, BASE_CURRENCY, allCurrencies } = useCurrency()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [active, setActive] = useState(null)
+  const keyboardOpening = useRef(false)
   const buttonRef = useRef(null)
   const panelRef = useRef(null)
   const searchRef = useRef(null)
@@ -26,27 +29,8 @@ export default function CurrencyPicker({ label = 'Display currency', className =
   useEffect(() => {
     if (!open) return
     const stopPositioning = anchorPanel(() => buttonRef.current, () => panelRef.current, { align: 'right' })
-    // Do not summon a mobile keyboard merely by opening the picker.
-    if (window.matchMedia?.('(pointer: fine)').matches) searchRef.current?.focus()
-    const onOutside = event => {
-      if (!buttonRef.current?.contains(event.target) && !panelRef.current?.contains(event.target)) {
-        setOpen(false)
-      }
-    }
-    const onKey = event => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setOpen(false)
-        buttonRef.current?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', onOutside)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onOutside)
-      document.removeEventListener('keydown', onKey)
-      stopPositioning()
-    }
+    const stopFocus = attachPickerFocus(buttonRef.current, panelRef.current, searchRef.current, () => setOpen(false), keyboardOpening.current)
+    return () => { stopFocus(); stopPositioning() }
   }, [open])
 
   const choose = code => {
@@ -54,19 +38,7 @@ export default function CurrencyPicker({ label = 'Display currency', className =
     close(true)
   }
 
-  const handleArrowKeys = event => {
-    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
-    // Preserve Home/End text editing while the search field is focused.
-    if (event.target === searchRef.current && ['Home', 'End'].includes(event.key)) return
-    const choices = [...panelRef.current.querySelectorAll('[data-currency-option]')]
-    if (!choices.length) return
-    event.preventDefault()
-    const index = choices.indexOf(document.activeElement)
-    const next = event.key === 'Home' ? 0 : event.key === 'End' ? choices.length - 1
-      : event.key === 'ArrowDown' ? (index + 1) % choices.length
-      : index <= 0 ? choices.length - 1 : index - 1
-    choices[next].focus()
-  }
+  const handleArrowKeys = event => movePickerOptions(event, panelRef.current, '[data-currency-option]', searchRef.current)
 
   return (
     <>
@@ -77,7 +49,7 @@ export default function CurrencyPicker({ label = 'Display currency', className =
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        onClick={() => { setQuery(''); setOpen(!open) }}
+        onClick={event => { keyboardOpening.current = event.detail === 0; setActive(selectedCurrency); setQuery(''); setOpen(!open) }}
         className={'inline-flex min-h-10 items-center gap-2 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm font-semibold text-gray-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500 ' + className}
       >
         <svg aria-hidden="true" className="h-4 w-4 text-emerald-600" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
@@ -118,6 +90,8 @@ export default function CurrencyPicker({ label = 'Display currency', className =
                 key={code}
                 type="button"
                 data-currency-option
+                tabIndex={code === (matching.includes(active) ? active : matching[0]) ? 0 : -1}
+                onFocus={() => setActive(code)}
                 aria-pressed={selectedCurrency === code}
                 onClick={() => choose(code)}
                 className={'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-emerald-500 ' + (selectedCurrency === code ? 'bg-emerald-50 text-emerald-700' : 'hover:bg-slate-50 text-slate-700')}
